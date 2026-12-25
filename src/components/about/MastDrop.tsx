@@ -23,7 +23,7 @@ const HOLD = 0.7; // seconds between the answer and the release
 const FALL = Math.sqrt((2 * MAST) / G);
 const FLASH = 0.16;
 const VIEW_H = 27;
-const VIEW_W = 32;
+const VIEW_W = 35;
 
 /**
  * Galileo's ship. The visitor commits to an answer before seeing the experiment, because
@@ -79,7 +79,7 @@ export function MastDrop() {
       const ship = guess ? s.t * SPEED : 0;
       const camera = ship * s.deck;
       const sway = guess ? 0 : Math.sin(s.sea * 0.16) * 0.012;
-      const originX = (w - (VIEW_W - 8) * k) / 2 + 4 * k;
+      const originX = (w - 33.2 * k) / 2 + 7.7 * k; // Bow to stern, plus the distance sailed, centred.
       const water = h - 3.6 * k;
       const X = (x: number) => originX + (x - camera) * k;
       const Y = (y: number) => water - y * k;

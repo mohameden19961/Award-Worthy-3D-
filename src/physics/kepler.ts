@@ -68,7 +68,9 @@ export function sampleOrbit(orbit: Orbit, count: number, maxRadius: number, out:
 
 /** Solves Kepler's equation M = E - e sin E and returns the true anomaly. */
 export function trueAnomaly(meanAnomaly: number, e: number) {
-  let E = e < 0.8 ? meanAnomaly : Math.PI;
-  for (let i = 0; i < 12; i++) E -= (E - e * Math.sin(E) - meanAnomaly) / (1 - e * Math.cos(E));
+  const M = meanAnomaly - 2 * Math.PI * Math.round(meanAnomaly / (2 * Math.PI));
+  // On long thin orbits Newton's method only settles if it starts from the far end, on the same side.
+  let E = e < 0.8 ? M : Math.sign(M) * Math.PI;
+  for (let i = 0; i < 12; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
   return 2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(E / 2), Math.sqrt(1 - e) * Math.cos(E / 2));
 }

@@ -2,7 +2,7 @@ import { asset } from '@/lib/asset';
 import type { PlanetLook } from '@/components/three/Planet';
 
 const G = 6.6743e-11;
-const C = 2.998e8;
+const C = 299_792_458;
 const SUN = 1.989e30;
 const EARTH = 5.972e24;
 

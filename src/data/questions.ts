@@ -25,7 +25,7 @@ export const QUESTIONS: Question[] = [
     who: 'Isaac Newton',
     question: 'Why doesn’t the Moon come down?',
     answer: 'It does, all the time. It is also moving sideways, so it keeps missing. One rule covers the Moon and anything you have ever dropped.',
-    to: '/experiments/orbits?study=circular',
+    to: '/experiments/orbits',
     action: 'Launch a planet',
   },
   {
