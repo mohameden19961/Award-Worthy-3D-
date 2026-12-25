@@ -98,3 +98,14 @@ The new tests found defects that reading had not:
 These headers protect visitors in their browsers. There is no server code, so there is no server-side security to claim.
 
 **First download, 27 kB lighter.** GSAP loads with the first page change instead of with every page. Fonts are no longer embedded in the stylesheet, which went from 14.4 to 5.6 kB.
+
+## Stage 8. Search, loading and documentation
+
+- **One HTML file per page (`E1`),** written by `scripts/pages.ts` from the same table the router uses: title, description, canonical address and link preview with full URLs. While someone moves through the site, the same details follow, so sharing a page shares that page.
+- **`robots.txt`, `sitemap.xml` and a 404 page with status 404 (`E2`).** Only real pages answer with 200.
+- **A touch icon and a manifest (`E3`).**
+- **Each HTML file asks at once for everything its page needs:** the two typefaces, its scripts and styles, and for a lab the physics engine. They used to be discovered one after the other.
+- **The loading screen counts the time already waited.** On a slow line it stayed a full second after everything had arrived.
+- **Headlines form in place (`R10`).** Letters still gain mass, but each stands in its final position from the start instead of pushing the line along. On a desktop, layout shift fell from between 0.08 and 0.11 to 0.03 on every page.
+- **Tried and dropped:** holding the 3D code back until the text had arrived. It changed neither the time to read the page nor the time to the scene, because the text no longer waits for anything.
+- **README** with installation, development, production build, architecture, tests, quality settings and limits.
