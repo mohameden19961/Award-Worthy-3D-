@@ -31,8 +31,8 @@ const at = Object.fromEntries(UNIVERSE.map((o) => [o.id, new Vector3(...o.positi
 function Body({ object }: { object: CelestialObject }) {
   const { size, look, id } = object;
   if (look) return <Planet look={look} radius={size} sun={at.sun} segments={128} sunIntensity={2.7} ambient={0.02} />;
-  if (id === 'sun') return <Sun radius={size} hot="#fff2cf" cool="#ff9336" glow="#ff9f4a" corona={5.5} />;
-  if (id === 'sirius-b') return <Sun radius={size} hot="#ffffff" cool="#a9c8ff" glow="#7fa9ff" gain={2.5} corona={9} />;
+  if (id === 'sun') return <Sun radius={size} hot="#fff2cf" cool="#ff9336" glow="#ff9f4a" corona={5} />;
+  if (id === 'sirius-b') return <Sun radius={size} hot="#ffffff" cool="#a9c8ff" glow="#7fa9ff" gain={1.8} corona={5.5} />;
   if (id === 'vela') return <Pulsar radius={size} />;
   if (id === 'sagittarius') return <BlackHole radius={size} />;
   return <Galaxy radius={size} />;

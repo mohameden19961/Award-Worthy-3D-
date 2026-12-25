@@ -10,13 +10,14 @@ const GIVE_UP_MS = 9000;
 interface Props {
   /** Real work to wait for. The bar advances as each one finishes. */
   tasks: Array<() => Promise<unknown>>;
+  note: string;
 }
 
 /**
  * The wordmark accretes: glyphs start as hairlines and gain mass as real assets
  * arrive. A stalled task never traps the visitor, the screen gives up by itself.
  */
-export function LoadingScreen({ tasks }: Props) {
+export function LoadingScreen({ tasks, note }: Props) {
   const [open, setOpen] = useState(true);
   const setReady = useApp((s) => s.setReady);
   const word = useRef<HTMLParagraphElement>(null);
@@ -87,7 +88,7 @@ export function LoadingScreen({ tasks }: Props) {
           <div className={styles.bar} ref={bar} role="progressbar" aria-label="Loading GRAVITY LAB" aria-valuemin={0} aria-valuemax={100} aria-valuenow={0}>
             <span />
           </div>
-          <p className={styles.note}>Calibrating the physics engine</p>
+          <p className={styles.note}>{note}</p>
         </motion.div>
       )}
     </AnimatePresence>

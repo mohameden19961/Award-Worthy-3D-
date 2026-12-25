@@ -9,6 +9,7 @@ import { GraphicsNotice } from '@/components/ui/GraphicsNotice';
 import { LoadingScreen } from '@/components/ui/LoadingScreen';
 import { preloadRapier } from '@/physics/rapier';
 import { matchRoute, NOT_FOUND, ROUTES } from '@/routes';
+import { useApp } from '@/store/app';
 
 const loadFonts = () =>
   Promise.all([document.fonts.load("600 40px 'Anybody Variable'"), document.fonts.load("500 16px 'Hanken Grotesk Variable'")]);
@@ -56,13 +57,24 @@ function Pages() {
 
 function Shell() {
   const { pathname } = useLocation();
-  const [tasks] = useState(() => [loadFonts, () => matchRoute(pathname).load(), preloadRapier]);
+  const [first] = useState(() => matchRoute(pathname));
+  const [tasks] = useState(() => [loadFonts, first.load, ...(first.physics ? [preloadRapier] : [])]);
+  const ready = useApp((s) => s.ready);
+
+  // Pages that open without the engine fetch it once they are idle, so the labs start at once.
+  useEffect(() => {
+    const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (!ready || saving) return;
+    const id = window.setTimeout(() => void preloadRapier().catch(() => undefined), 1500);
+    return () => window.clearTimeout(id);
+  }, [ready]);
+
   return (
     <TransitionProvider>
       <a href="#main" className="skip-link" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>
         Skip to content
       </a>
-      <LoadingScreen tasks={tasks} />
+      <LoadingScreen tasks={tasks} note={first.physics ? 'Calibrating the physics engine' : 'Setting the type'} />
       <Header />
       <Pages />
       <Footer />
