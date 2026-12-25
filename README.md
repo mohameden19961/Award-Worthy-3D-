@@ -238,6 +238,7 @@ src/
 scripts/        Build steps: the engine as .wasm, one HTML file per page
 tests/          Physics, engine, component and laboratory tests
 e2e/            Browser tests on the production build
+docs/           Reports, and the pictures shown on this page
 ```
 
 ### Technical decisions
@@ -262,7 +263,7 @@ e2e/            Browser tests on the production build
 - Settings has switches for less motion and for single-key shortcuts. The system's own motion preference is respected.
 - Without WebGL 2, the site shows still pictures and explains why.
 
-Method, results and gaps are in [ACCESSIBILITY_REPORT.md](ACCESSIBILITY_REPORT.md).
+Method, results and gaps are in [ACCESSIBILITY_REPORT.md](docs/ACCESSIBILITY_REPORT.md).
 
 ## Installation
 
@@ -360,7 +361,7 @@ The site picks a quality level from the device, then follows the frame times it 
 - **For a test or a bug report,** add `?quality=low`, `medium`, `high` or `ultra` to any address.
 - **Developers** find the levels in [`src/lib/quality.ts`](src/lib/quality.ts) and the rules for changing them in [`src/lib/governor.ts`](src/lib/governor.ts).
 
-Measurements are in [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md).
+Measurements are in [PERFORMANCE_REPORT.md](docs/PERFORMANCE_REPORT.md).
 
 ## Known limitations
 
@@ -374,17 +375,17 @@ Measurements are in [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md).
 - **Bounciness.** At $`e = 1`$, a single bounce can be off by up to about 2%, so a perfect ball does not bounce forever at the same height.
 - **Repeatability.** The same start gives the same result on the same device. Pointer input is never exactly the same twice.
 - **Contact form.** Sending is simulated. No message leaves the browser.
-- **Not tested on physical devices.** Safari, phones, tablets and real graphics chips are untested. See [BROWSER_COMPATIBILITY.md](BROWSER_COMPATIBILITY.md).
+- **Not tested on physical devices.** Safari, phones, tablets and real graphics chips are untested. See [BROWSER_COMPATIBILITY.md](docs/BROWSER_COMPATIBILITY.md).
 
 ## Project reports
 
 | Document | Content |
 | --- | --- |
-| [PHASE_2_AUDIT.md](PHASE_2_AUDIT.md) | The technical audit that Phase 2 started from |
-| [PHASE_2_CHANGELOG.md](PHASE_2_CHANGELOG.md) | What changed since, and why |
-| [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) | Measurements before and after |
-| [BROWSER_COMPATIBILITY.md](BROWSER_COMPATIBILITY.md) | What was tested where, and what was not |
-| [ACCESSIBILITY_REPORT.md](ACCESSIBILITY_REPORT.md) | Method, results and gaps |
+| [PHASE_2_AUDIT.md](docs/PHASE_2_AUDIT.md) | The technical audit that Phase 2 started from |
+| [PHASE_2_CHANGELOG.md](docs/PHASE_2_CHANGELOG.md) | What changed since, and why |
+| [PERFORMANCE_REPORT.md](docs/PERFORMANCE_REPORT.md) | Measurements before and after |
+| [BROWSER_COMPATIBILITY.md](docs/BROWSER_COMPATIBILITY.md) | What was tested where, and what was not |
+| [ACCESSIBILITY_REPORT.md](docs/ACCESSIBILITY_REPORT.md) | Method, results and gaps |
 
 ## Credits
 

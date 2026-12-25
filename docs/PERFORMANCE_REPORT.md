@@ -182,7 +182,7 @@ Ten laps around the star in the real engine, starting at the far end of the orbi
 | 0.75 | 5.5 % | 0.16 % | 0.028 | 0.010 |
 | 0.82 | 20.9 % | 0.77 % | 0.143 | 0.033 |
 
-Most of the gain comes from reading velocity at the right moment, half a step apart from position. The other checks against theory are in the [README](README.md) and run with `npm test`.
+Most of the gain comes from reading velocity at the right moment, half a step apart from position. The other checks against theory are in the [README](../README.md) and run with `npm test`.
 
 ## What limits these numbers
 
