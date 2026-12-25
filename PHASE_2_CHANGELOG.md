@@ -126,3 +126,15 @@ These headers protect visitors in their browsers. There is no server code, so th
 - **The same for the first files.** If the main script or style sheet was missing, the page stayed empty or unstyled, without a word. `public/recover.js` covers that. It has no yearly rule, so it cannot get stuck itself.
 - **Tests.** `e2e/stale.spec.ts` breaks a page, a part of a page, the main script, the main style sheet, a scene and the physics engine, with the headers of the live site and a working browser cache. The earlier tests could not see this, because Playwright switches the cache off when it breaks requests. Firefox and WebKit recovered in all six cases too.
 - **Also corrected.** The first check of the live site had only used low quality. All 8 pages were opened again as a visitor gets them, without errors.
+
+**The ship on the About page moved in jumps.** Reported by a visitor, and present since Phase 1. Measured frame by frame on a 1920-pixel window:
+
+| Moment | Biggest step in one frame, before | After |
+| --- | ---: | ---: |
+| An answer is given: the ball | 106 px, ahead of the mast, where it hung in the air until the ship caught up | 8 px, the speed of the fall |
+| From the shore to the deck, or back | 393 px, the whole way at once | 11 px |
+| Ask me again: the ship | 395 px | 14 px |
+| Ask me again: the ball | 601 px | 23 px |
+
+- The camera now comes to rest before the release, the ball stays beside the mast and hops once on the deck, and the ship slows to a stop where the curve ends. A new try carries the ball back up. From the deck, the sea keeps passing.
+- The motion lives in `src/components/about/voyage.ts`, apart from the drawing. `tests/voyage.test.ts` and `e2e/ship.spec.ts` fail if anything jumps.

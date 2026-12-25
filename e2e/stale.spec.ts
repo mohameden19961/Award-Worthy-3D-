@@ -35,9 +35,12 @@ test.beforeAll(async () => {
 test.afterAll(() => void server.close());
 test.use({ allow: [/404|dynamically imported module|\[gravity-lab\]|preload CSS|physics engine|MIME type/i] });
 
+/** One of the pieces the home page is made of. Their names change whenever the build divides the code differently. */
+const piece = readFileSync('dist/index.html', 'utf8').match(/rel="modulepreload"[^>]*href="(\/assets\/(?!Home-|index-)[^"]+\.js)"/)![1];
+
 const cases = [
   { what: 'a page', path: '/', file: /\/Home-[^/]*\.js$/ },
-  { what: 'a small part of a page', path: '/', file: /\/useInView-[^/]*\.js$/ },
+  { what: 'a small part of a page', path: '/', file: new RegExp(piece.replaceAll('.', '\\.')) },
   { what: 'the script everything starts from', path: '/', file: /\/assets\/index-[^/]*\.js$/ },
   { what: 'the main style sheet', path: '/about', file: /\/assets\/index-[^/]*\.css$/ },
   { what: 'a 3D scene', path: '/experiments/gravity', file: /\/GravityLabScene-[^/]*\.js$/ },
