@@ -37,7 +37,7 @@
 }
 .copy p {
   margin: 16px 0 28px;
-  font-size: 1.125rem;
+  font-size: var(--t-read);
   color: var(--text-soft);
 }
 .actions {

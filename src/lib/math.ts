@@ -7,6 +7,12 @@ export const damp = (a: number, b: number, rate: number, dt: number) => lerp(a, 
 
 export const TAU = Math.PI * 2;
 
+/** The multiple of `step` nearest to `v`, without the noise binary fractions leave behind. */
+export const snap = (v: number, step: number) => Number((Math.round(v / step) * step).toFixed(6));
+
+/** One press of an arrow key on a slider: about a hundredth of the range, or the finest step. */
+export const keyStep = (min: number, max: number, step: number) => Math.max(step, snap((max - min) / 100, step));
+
 /** Small seeded generator, so every reset of a scene starts identically. */
 export function mulberry32(seed: number) {
   let a = seed >>> 0;

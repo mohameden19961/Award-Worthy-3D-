@@ -7,10 +7,10 @@
   justify-content: space-between;
   gap: 16px;
   padding: 8px calc(var(--gutter) - 12px) 8px var(--gutter);
-  font-size: 0.9375rem;
+  font-size: var(--t-ui);
   line-height: 1.4;
   background: var(--text);
-  color: #0c0b18;
+  color: var(--on-primary);
 }
 .bar strong {
   font-weight: 650;
@@ -24,6 +24,6 @@
   border-radius: 50%;
 }
 .bar :focus-visible {
-  outline-color: #0c0b18;
+  outline-color: var(--on-primary);
   outline-offset: -4px;
 }

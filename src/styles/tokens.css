@@ -8,15 +8,20 @@
 :root {
   /* Colour */
   --bg: #08090d;
+  --bg-rgb: 8 9 13; /* For veils: rgb(var(--bg-rgb) / 0.8) */
   --surface: #11131a;
   --surface-2: #181b25;
   --surface-3: #222634;
   --primary: #8b7cff;
+  --primary-lit: #9d90ff; /* Hovered. */
   --primary-deep: #4a3fb0;
+  --on-primary: #0c0b18; /* Text on violet, 6:1. */
   --secondary: #49d9ff;
   --text: #f4f4f8;
   --text-soft: #c6c8d6;
   --muted: #9295a5;
+  /* Small text straight on a 3D scene, which can be as light as the Earth's sky. */
+  --on-scene: #e4e6f1;
   /* Reserved for energy leaving a system as heat, and for errors. */
   --heat: #ffb27a;
   --danger: #ff8b94;
@@ -33,8 +38,15 @@
   --font-ui: 'Hanken Grotesk Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-math: 'STIX Two Text Variable', 'Cambria Math', Georgia, serif;
 
+  /* Interface sizes */
+  --t-micro: 0.75rem;
   --t-small: 0.8125rem;
+  --t-control: 0.875rem;
+  --t-ui: 0.9375rem;
   --t-body: 1rem;
+  --t-read: 1.125rem;
+  --t-value: 1.375rem;
+  /* Statements. Page titles set their own size, fitted to their words. */
   --t-lead: clamp(1.125rem, 0.95rem + 0.6vw, 1.5rem);
   --t-h4: clamp(1.25rem, 1.1rem + 0.5vw, 1.625rem);
   --t-h3: clamp(1.75rem, 1.3rem + 1.6vw, 3rem);
@@ -51,7 +63,22 @@
   --gutter: clamp(20px, 4vw, 64px);
   --header-h: 76px;
 
-  /* Motion: things fall in (accelerate) and settle out (decelerate). */
+  /* Shape */
+  --round: 999px;
+  --edge: inset 0 0 0 1px var(--line);
+  --edge-strong: inset 0 0 0 1px var(--line-strong);
+  /* A polished ball, for anything you drag. */
+  --steel: radial-gradient(circle at 34% 28%, #fff, #c5c7d6 48%, #7b7f94);
+
+  /*
+   * Motion: things fall in (accelerate) and settle out (decelerate).
+   *   quick   colour and opacity answering a pointer
+   *   move    something changing place or size
+   *   travel  something crossing its container
+   */
+  --quick: 0.2s;
+  --move: 0.4s;
+  --travel: 0.7s;
   --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-fall: cubic-bezier(0.5, 0, 0.9, 0.4);
   --ease-spring: cubic-bezier(0.34, 1.5, 0.5, 1);

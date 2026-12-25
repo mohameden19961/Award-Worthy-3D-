@@ -15,7 +15,7 @@
 .lines {
   display: block;
   opacity: 0;
-  transition: opacity 0.3s;
+  transition: opacity var(--quick);
 }
 
 .root[data-measured] .lines {

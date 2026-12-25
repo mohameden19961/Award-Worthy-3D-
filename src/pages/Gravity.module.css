@@ -32,16 +32,16 @@
   height: 40px;
   border-radius: 50%;
   color: var(--text);
-  transition: background-color 0.2s;
+  transition: background-color var(--quick);
 }
-.picker button:hover:not(:disabled),
+.picker button:hover:not([aria-disabled='true']),
 .picker button[aria-pressed='true'] {
   background: var(--surface-3);
 }
 .picker button[aria-pressed='true'] {
   color: var(--secondary);
 }
-.picker button:disabled {
+.picker button[aria-disabled='true'] {
   opacity: 0.35;
   cursor: not-allowed;
 }

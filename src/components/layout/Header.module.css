@@ -10,9 +10,9 @@
   opacity: 0;
   transform: translateY(-100%);
   transition:
-    height 0.5s var(--ease-settle),
+    height var(--move) var(--ease-settle),
     transform 0.9s var(--ease-settle),
-    opacity 0.5s;
+    opacity var(--move);
 }
 .header[data-ready='true'] {
   opacity: 1;
@@ -23,11 +23,11 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: rgba(8, 9, 13, 0.82);
+  background: rgb(var(--bg-rgb) / 0.82);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--line);
   opacity: 0;
-  transition: opacity 0.4s;
+  transition: opacity var(--move);
 }
 .header[data-settled='true'] {
   height: 60px;
@@ -44,11 +44,11 @@
   gap: 12px;
   font-family: var(--font-display);
   font-variation-settings: 'wdth' 118, 'wght' 680;
-  font-size: 0.9375rem;
+  font-size: var(--t-ui);
   white-space: nowrap;
 }
 .brand :global(.logo-mass) {
-  transition: transform 0.5s var(--ease-spring);
+  transition: transform var(--move) var(--ease-spring);
 }
 .brand:hover :global(.logo-mass) {
   transform: translateY(5px);
@@ -62,10 +62,10 @@
   position: relative;
   display: block;
   padding: 10px 16px;
-  font-size: 0.9375rem;
+  font-size: var(--t-ui);
   font-weight: 500;
   color: var(--text-soft);
-  transition: color 0.25s;
+  transition: color var(--quick);
 }
 .nav a:hover,
 .nav a[aria-current] {
@@ -94,7 +94,7 @@
   height: 44px;
   border-radius: 50%;
   color: var(--text-soft);
-  transition: color 0.25s;
+  transition: color var(--quick);
 }
 .sound:hover,
 .sound[aria-pressed='true'] {
@@ -115,5 +115,16 @@
   }
   .actions {
     gap: 2px;
+  }
+}
+@media (max-width: 359px) {
+  /* Still in Settings. */
+  .sound {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .header::before {
+    opacity: 1;
   }
 }

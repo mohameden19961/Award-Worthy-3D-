@@ -10,7 +10,7 @@
   padding: clamp(32px, 6vh, 72px) var(--gutter) clamp(24px, 4vh, 48px);
   overflow: hidden;
   background: var(--primary);
-  color: #0c0b18;
+  color: var(--on-primary);
 }
 .title {
   font-size: min(18.5vw, 27vh);
@@ -35,7 +35,7 @@
   gap: 16px 32px;
 }
 .section .cta {
-  background: #0c0b18;
+  background: var(--on-primary);
   color: var(--text);
 }
 .section .cta:hover {
@@ -43,7 +43,7 @@
 }
 .cta > span:first-child {
   background: var(--primary) !important;
-  color: #0c0b18 !important;
+  color: var(--on-primary) !important;
 }
 .toys {
   display: flex;
@@ -58,7 +58,7 @@
   text-underline-offset: 0.3em;
 }
 .section :focus-visible {
-  outline-color: #0c0b18;
+  outline-color: var(--on-primary);
 }
 
 @media (max-width: 767px) {

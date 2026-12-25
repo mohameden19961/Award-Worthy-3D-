@@ -42,7 +42,7 @@
 }
 .answer {
   max-width: 46ch;
-  font-size: 1.125rem;
+  font-size: var(--t-read);
   color: var(--text-soft);
 }
 .try {
@@ -54,7 +54,7 @@
   font-weight: 600;
 }
 .try svg {
-  transition: transform 0.45s var(--ease-settle);
+  transition: transform var(--move) var(--ease-settle);
 }
 @media (hover: hover) {
   .try:hover svg {

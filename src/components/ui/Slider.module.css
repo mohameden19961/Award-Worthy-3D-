@@ -65,7 +65,7 @@
 }
 .track input:focus-visible {
   outline-offset: 0;
-  border-radius: 999px;
+  border-radius: var(--round);
 }
 
 .track input::-webkit-slider-thumb {
@@ -74,16 +74,16 @@
   height: var(--thumb);
   border: 0;
   border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, #fff, #c5c7d6 48%, #7b7f94);
+  background: var(--steel);
   box-shadow: 0 0 0 4px var(--panel-bg, var(--surface));
-  transition: transform 0.35s var(--ease-spring);
+  transition: transform var(--move) var(--ease-spring);
 }
 .track input::-moz-range-thumb {
   width: var(--thumb);
   height: var(--thumb);
   border: 0;
   border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, #fff, #c5c7d6 48%, #7b7f94);
+  background: var(--steel);
   box-shadow: 0 0 0 4px var(--panel-bg, var(--surface));
 }
 .track input:active::-webkit-slider-thumb {
@@ -92,18 +92,20 @@
 
 .marks {
   position: relative;
-  height: 20px;
-  margin: -4px calc(var(--thumb) / 2) 0;
+  height: 24px;
+  margin: 0 calc(var(--thumb) / 2);
 }
 .marks button {
   position: absolute;
   top: 0;
-  padding: 2px 4px;
+  min-width: 24px;
+  height: 100%;
+  padding: 0 4px 6px;
   transform: translateX(-50%);
-  font-size: 0.75rem;
+  font-size: var(--t-micro);
   line-height: 1.2;
   color: var(--muted);
-  transition: color 0.2s;
+  transition: color var(--quick);
 }
 .marks button:hover:not(:disabled) {
   color: var(--text);
@@ -117,9 +119,24 @@
     height: 44px;
   }
   .marks {
-    height: 28px;
+    height: 32px;
   }
-  .marks button {
-    padding: 4px 6px 8px;
+}
+
+@media (forced-colors: active) {
+  .track::before {
+    background: GrayText;
+  }
+  .track::after {
+    background: Highlight;
+  }
+  .track input {
+    forced-color-adjust: none;
+  }
+  .track input::-webkit-slider-thumb {
+    background: ButtonText;
+  }
+  .track input::-moz-range-thumb {
+    background: ButtonText;
   }
 }

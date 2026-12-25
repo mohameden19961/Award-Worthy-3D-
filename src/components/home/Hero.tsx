@@ -4,7 +4,7 @@ import { TransitionLink } from '@/components/layout/PageTransition';
 import { CanvasScene } from '@/components/three/CanvasScene';
 import { ButtonLink } from '@/components/ui/Button';
 import { MassType, well } from '@/components/ui/MassType';
-import { HeroScene } from '@/scenes/HeroScene';
+import { HeroScene } from '@/scenes';
 import { useApp } from '@/store/app';
 import { asset } from '@/lib/asset';
 import styles from './Hero.module.css';

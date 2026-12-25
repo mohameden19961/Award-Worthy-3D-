@@ -10,31 +10,50 @@ import {
   type CollisionEnterPayload,
   type RapierRigidBody,
 } from '@react-three/rapier';
-import { useEffect, useImperativeHandle, useMemo, useRef, type Ref, type RefObject } from 'react';
-import { AdditiveBlending, Color, DoubleSide, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, ShaderMaterial, Vector3, type Group, type Mesh } from 'three';
+import { createContext, useContext, useEffect, useImperativeHandle, useMemo, useRef, type ReactNode, type Ref, type RefObject } from 'react';
+import {
+  AdditiveBlending,
+  BoxGeometry,
+  Color,
+  CylinderGeometry,
+  DoubleSide,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  Matrix4,
+  MeshBasicMaterial,
+  MeshPhysicalMaterial,
+  Quaternion,
+  ShaderMaterial,
+  SphereGeometry,
+  Vector3,
+  type BufferGeometry,
+  type Group,
+  type Mesh,
+} from 'three';
+import { cameraLock, turnBy, zoomBy, type CameraHandle } from '@/components/three/camera';
 import { CameraController } from '@/components/three/CameraController';
 import { Cradle } from '@/components/three/Cradle';
 import { Effects } from '@/components/three/Effects';
 import { Hand, useHand } from '@/components/three/Hand';
-import { PhysicsWorld } from '@/components/three/PhysicsWorld';
+import { PHYSICS_HZ, PhysicsWorld } from '@/components/three/PhysicsWorld';
 import { Studio } from '@/components/three/Studio';
 import { useIsCompact, useReducedMotion } from '@/hooks/useMediaQuery';
 import { playImpact } from '@/lib/audio';
+import type { QualityBudget } from '@/lib/quality';
 import { FLOOR, restHeight, STRIKER_START, type PieceSpec, type SetupId, type ShapeId, type ToneId } from '@/physics/collisionSetups';
 import { EnergyLedger, kineticEnergy, potentialEnergy } from '@/physics/energy';
 import type { Vec3 } from '@/physics/vec';
+import { useApp } from '@/store/app';
 import { useCursor } from '@/store/cursor';
 import { useCollisionTelemetry } from '@/store/telemetry';
 
 const GRAVITY = 9.81;
 const STILL: Vec3 = { x: 0, y: 0, z: 0 };
 const WARM_RIM: [number, number, number] = [0.5, 0.27, 0.15];
-const HZ = 240;
-const SUBSTEP = 1 / HZ / 6;
+const SUBSTEP = 1 / PHYSICS_HZ / 6;
 
-export interface CollisionLabHandle {
+export interface CollisionLabHandle extends CameraHandle {
   launch: (speed: number) => void;
-  zoom: (factor: number) => void;
 }
 
 interface Props {
@@ -60,11 +79,52 @@ const TONES: Record<ToneId, { color: string; metalness: number; roughness: numbe
   ink: { color: '#4a4664', metalness: 0.35, roughness: 0.34, clearcoat: 0.8 },
 };
 
-export function ShapeGeometry({ shape, half }: { shape: ShapeId; half: [number, number, number] }) {
-  if (shape === 'sphere') return <sphereGeometry args={[half[0], 56, 40]} />;
-  if (shape === 'cylinder') return <cylinderGeometry args={[half[0], half[0], half[1] * 2, 56]} />;
-  return <boxGeometry args={[half[0] * 2, half[1] * 2, half[2] * 2]} />;
+/** Detail of the shapes in light trails, which are seen only as an outline. */
+const FAINT: QualityBudget['sphere'] = [32, 20];
+
+function createShape(shape: ShapeId, [x, y, z]: [number, number, number], [around, along]: QualityBudget['sphere']): BufferGeometry {
+  if (shape === 'sphere') return new SphereGeometry(x, around, along);
+  if (shape === 'cylinder') return new CylinderGeometry(x, x, y * 2, around);
+  return new BoxGeometry(x * 2, y * 2, z * 2);
 }
+
+interface Parts {
+  geometry: (shape: ShapeId, half: [number, number, number]) => BufferGeometry;
+  material: (tone: ToneId) => MeshPhysicalMaterial;
+}
+const PartsContext = createContext<Parts | null>(null);
+
+/** One copy of each shape and finish on the graphics card, however many objects use it. */
+function PartsProvider({ children }: { children: ReactNode }) {
+  const detail = useApp((s) => s.budget.sphere);
+  const store = useMemo(() => {
+    const shapes = new Map<string, BufferGeometry>();
+    const finishes = new Map<ToneId, MeshPhysicalMaterial>();
+    return {
+      parts: {
+        geometry: (shape, half) => {
+          const key = `${shape}:${half.join()}`;
+          let found = shapes.get(key);
+          if (!found) shapes.set(key, (found = createShape(shape, half, detail)));
+          return found;
+        },
+        material: (tone) => {
+          let found = finishes.get(tone);
+          if (!found) finishes.set(tone, (found = new MeshPhysicalMaterial(TONES[tone])));
+          return found;
+        },
+      } satisfies Parts as Parts,
+      dispose: () => {
+        for (const item of [...shapes.values(), ...finishes.values()]) item.dispose();
+        shapes.clear();
+        finishes.clear();
+      },
+    };
+  }, [detail]);
+  useEffect(() => store.dispose, [store]);
+  return <PartsContext value={store.parts}>{children}</PartsContext>;
+}
+const useParts = () => useContext(PartsContext)!;
 
 /* -------------------------------------------------------------- Impact marks */
 
@@ -101,6 +161,8 @@ function Impacts({ api }: { api: RefObject<ImpactApi | null> }) {
   }));
 
   useFrame((_, delta) => {
+    mesh.visible = rings.some((ring) => ring.age <= 1);
+    if (!mesh.visible) return;
     rings.forEach((ring, i) => {
       if (ring.age > 1) return;
       ring.age += Math.min(delta, 0.05) * 2;
@@ -130,12 +192,18 @@ function Impacts({ api }: { api: RefObject<ImpactApi | null> }) {
 /* -------------------------------------------------------------------- Strobe */
 
 const EXPOSURES = 220;
+/** Simulated seconds between flashes, and until an exposure has faded. */
+const FLASH = 0.1;
+const FADE = 3.2;
 const STROBE_VERTEX = /* glsl */ `
+attribute float birth;
+uniform float uNow;
 varying vec3 vN; varying vec3 vV; varying vec3 vC;
 void main(){
   vec4 p = modelViewMatrix * instanceMatrix * vec4(position, 1.);
   vN = normalize(mat3(modelViewMatrix * instanceMatrix) * normal);
-  vV = normalize(-p.xyz); vC = instanceColor;
+  float life = max(0., 1. - (uNow - birth) / ${FADE.toFixed(1)});
+  vV = normalize(-p.xyz); vC = instanceColor * life * life * .8;
   gl_Position = projectionMatrix * p;
 }`;
 const STROBE_FRAGMENT = /* glsl */ `
@@ -147,69 +215,101 @@ void main(){
 
 type Registry = Map<number, { body: RapierRigidBody; piece: PieceSpec }>;
 
-/** One flash every tenth of a simulated second, like a multiple-exposure photograph. */
-function Strobe({ registry, on, shape, run }: { registry: RefObject<Registry>; on: boolean; shape: ShapeId; run: number }) {
-  const mesh = useMemo(() => {
-    const m = new InstancedMesh(
-      undefined,
-      new ShaderMaterial({ vertexShader: STROBE_VERTEX, fragmentShader: STROBE_FRAGMENT, transparent: true, blending: AdditiveBlending, depthWrite: false }),
-      EXPOSURES,
-    );
-    m.frustumCulled = false;
-    m.raycast = () => {};
-    m.setColorAt(0, new Color(0, 0, 0));
-    return m;
-  }, []);
-  const state = useMemo(
-    () => ({ clock: 0, cursor: 0, ages: new Float32Array(EXPOSURES).fill(99), base: Array.from({ length: EXPOSURES }, () => new Color()), m: new Matrix4(), p: new Vector3(), q: new Quaternion(), s: new Vector3(), c: new Color() }),
-    [],
-  );
-  useEffect(() => {
-    state.ages.fill(99);
-  }, [run, on, state]);
-
-  useAfterPhysicsStep((world) => {
-    if (!on) return;
-    state.clock += world.timestep;
-    if (state.clock < 0.1) return;
-    state.clock -= 0.1;
-    for (const { body, piece } of registry.current.values()) {
-      if (piece.shape !== shape || body.isSleeping()) continue;
-      const v = body.linvel();
-      if (Math.hypot(v.x, v.y, v.z) < 0.35) continue;
-      const i = state.cursor++ % EXPOSURES;
-      const p = body.translation();
-      const r = body.rotation();
-      state.ages[i] = 0;
-      state.base[i].set(piece.striker ? '#ff8a4c' : '#8fa0ff');
-      mesh.setMatrixAt(i, state.m.compose(state.p.set(p.x, p.y, p.z), state.q.set(r.x, r.y, r.z, r.w), state.s.fromArray(piece.half)));
-    }
+/** One shape's exposures, oldest first. Only the live ones are kept and drawn. */
+function createFilm(shape: ShapeId) {
+  const geometry = createShape(shape, [1, 1, 1], FAINT);
+  const birth = new InstancedBufferAttribute(new Float32Array(EXPOSURES), 1);
+  geometry.setAttribute('birth', birth);
+  const material = new ShaderMaterial({
+    vertexShader: STROBE_VERTEX,
+    fragmentShader: STROBE_FRAGMENT,
+    uniforms: { uNow: { value: 0 } },
+    transparent: true,
+    blending: AdditiveBlending,
+    depthWrite: false,
   });
+  const mesh = new InstancedMesh(geometry, material, EXPOSURES);
+  mesh.setColorAt(0, new Color(0, 0, 0));
+  mesh.count = 0;
+  mesh.frustumCulled = false;
+  mesh.raycast = () => {};
+  const tracks = [mesh.instanceMatrix, mesh.instanceColor!, birth];
 
-  useFrame((_, delta) => {
-    mesh.visible = on;
-    if (!on) return;
-    for (let i = 0; i < EXPOSURES; i++) {
-      state.ages[i] += Math.min(delta, 0.05);
-      const life = Math.max(0, 1 - state.ages[i] / 3.2);
-      mesh.setColorAt(i, state.c.copy(state.base[i]).multiplyScalar(life * life * 0.8));
-    }
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  });
-
-  useEffect(
-    () => () => {
-      (mesh.material as ShaderMaterial).dispose();
+  const drop = (n: number) => {
+    if (n === 0) return;
+    for (const { array, itemSize } of tracks) array.copyWithin(0, n * itemSize, mesh.count * itemSize);
+    mesh.count -= n;
+  };
+  return {
+    mesh,
+    clear: () => void (mesh.count = 0),
+    expose(now: number, matrix: Matrix4, color: Color) {
+      if (mesh.count === EXPOSURES) drop(1);
+      const i = mesh.count++;
+      mesh.setMatrixAt(i, matrix);
+      mesh.setColorAt(i, color);
+      birth.array[i] = now;
+    },
+    /** After a flash: forget faded exposures and send the rest to the graphics card, once. */
+    develop(now: number) {
+      let faded = 0;
+      while (faded < mesh.count && now - birth.array[faded] > FADE) faded++;
+      drop(faded);
+      for (const track of tracks) {
+        track.clearUpdateRanges();
+        track.addUpdateRange(0, mesh.count * track.itemSize);
+        track.needsUpdate = true;
+      }
+    },
+    advance: (now: number) => void (material.uniforms.uNow.value = now),
+    dispose() {
+      geometry.dispose();
+      material.dispose();
       mesh.dispose();
     },
-    [mesh],
+  };
+}
+
+const SHAPES: ShapeId[] = ['sphere', 'box', 'cylinder'];
+
+/**
+ * One flash every tenth of a second, like a multiple-exposure photograph. The trail lives in
+ * simulated time: it lengthens in slow motion and stands still when the lab is paused.
+ */
+function Strobe({ registry, on, run }: { registry: RefObject<Registry>; on: boolean; run: number }) {
+  const films = useMemo(() => Object.fromEntries(SHAPES.map((shape) => [shape, createFilm(shape)])) as Record<ShapeId, ReturnType<typeof createFilm>>, []);
+  const state = useRef({ now: 0, next: 0, m: new Matrix4(), p: new Vector3(), q: new Quaternion(), s: new Vector3(), striker: new Color('#ff8a4c'), other: new Color('#8fa0ff') }).current;
+
+  useEffect(() => {
+    for (const shape of SHAPES) films[shape].clear();
+  }, [run, on, films]);
+  useEffect(
+    () => () => {
+      for (const shape of SHAPES) films[shape].dispose();
+    },
+    [films],
   );
-  return (
-    <primitive object={mesh}>
-      <ShapeGeometry shape={shape} half={[1, 1, 1]} />
-    </primitive>
-  );
+
+  useAfterPhysicsStep((world) => {
+    state.now += world.timestep;
+    if (!on || state.now < state.next) return;
+    state.next = state.now + FLASH;
+    for (const { body, piece } of registry.current.values()) {
+      if (body.isSleeping()) continue;
+      const v = body.linvel();
+      if (Math.hypot(v.x, v.y, v.z) < 0.35) continue;
+      const p = body.translation();
+      const r = body.rotation();
+      state.m.compose(state.p.set(p.x, p.y, p.z), state.q.set(r.x, r.y, r.z, r.w), state.s.fromArray(piece.half).multiplyScalar(0.98)); // Just inside the object, or the two surfaces would flicker.
+      films[piece.shape].expose(state.now, state.m, piece.striker ? state.striker : state.other);
+    }
+    for (const shape of SHAPES) films[shape].develop(state.now);
+  });
+  useFrame(() => {
+    for (const shape of SHAPES) films[shape].advance(state.now);
+  });
+
+  return SHAPES.map((shape) => <primitive key={shape} object={films[shape].mesh} visible={on} />);
 }
 
 /* -------------------------------------------------------------------- Pieces */
@@ -218,6 +318,7 @@ function Piece({ piece, restitution, friction, registry, impacts, velocities }: 
   const body = useRef<RapierRigidBody>(null);
   const hand = useHand();
   const setCursor = useCursor((s) => s.set);
+  const parts = useParts();
   const { shape, half, mass } = piece;
   const label = `${mass.toFixed(1)} kg`;
 
@@ -262,6 +363,8 @@ function Piece({ piece, restitution, friction, registry, impacts, velocities }: 
       {shape === 'box' && <CuboidCollider args={half} {...material} />}
       {shape === 'cylinder' && <CylinderCollider args={[half[1], half[0]]} {...material} />}
       <mesh
+        geometry={parts.geometry(shape, half)}
+        material={parts.material(piece.tone)}
         castShadow
         receiveShadow
         onPointerDown={(e) => body.current && hand.grab(e, body.current, label)}
@@ -271,27 +374,32 @@ function Piece({ piece, restitution, friction, registry, impacts, velocities }: 
         }}
         onPointerOut={() => !hand.holding() && setCursor('look')}
         onClick={(e) => e.stopPropagation()}
-      >
-        <ShapeGeometry shape={shape} half={half} />
-        <meshPhysicalMaterial {...TONES[piece.tone]} />
-      </mesh>
+      />
     </RigidBody>
   );
 }
 
 /* -------------------------------------------------------------------- Energy */
 
-/** Reads the energy of every moving body before and after each step. */
+/**
+ * Follows the energy of every body through each step. The state after one step is the state
+ * before the next, so it is read once per step, and once more at the start of a frame, when a
+ * launch or a slider may have changed something in between.
+ */
 function EnergyMeter({ run, velocities }: { run: number; velocities: Map<number, Vec3> }) {
   const hand = useHand();
-  const ledger = useRef(new EnergyLedger()).current;
-  const now = useRef({ t: 0, kinetic: 0, potential: 0, clock: 0 }).current;
+  const ledger = useMemo(() => new EnergyLedger(), []);
+  const now = useRef({ t: 0, kinetic: 0, potential: 0, clock: 0, fresh: true }).current;
+  /** Velocities read after the last step. Contacts are reported later and need the ones before it. */
+  const upcoming = useMemo(() => new Map<number, Vec3>(), []);
 
   useEffect(() => {
     ledger.reset();
     now.t = 0;
+    velocities.clear();
+    upcoming.clear();
     useCollisionTelemetry.setState({ now: { t: 0, kinetic: 0, potential: 0, heat: 0 }, impacts: 0, hardest: 0, run });
-  }, [run, ledger, now]);
+  }, [run, ledger, now, velocities, upcoming]);
 
   const measure = (world: { forEachRigidBody: (f: (b: RapierRigidBody) => void) => void }) => {
     now.kinetic = 0;
@@ -299,20 +407,25 @@ function EnergyMeter({ run, velocities }: { run: number; velocities: Map<number,
     world.forEachRigidBody((body) => {
       const rest = (body.userData as { rest?: number } | undefined)?.rest;
       if (rest === undefined || !body.isDynamic()) return;
+      upcoming.set(body.handle, body.linvel());
       now.kinetic += kineticEnergy(body);
       now.potential += potentialEnergy(body, GRAVITY, rest, SUBSTEP);
     });
     return now.kinetic + now.potential;
   };
 
+  useFrame(() => {
+    now.fresh = true;
+  });
   useBeforePhysicsStep((world) => {
-    ledger.open(measure(world));
-    world.forEachRigidBody((body) => {
-      if (body.isDynamic()) velocities.set(body.handle, body.linvel());
-    });
+    if (now.fresh) ledger.open(measure(world));
+    now.fresh = false;
+    for (const [handle, v] of upcoming) velocities.set(handle, v);
   });
   useAfterPhysicsStep((world) => {
-    ledger.close(measure(world), hand.holding() !== null);
+    const mechanical = measure(world);
+    ledger.close(mechanical, hand.holding() !== null);
+    ledger.open(mechanical);
     now.t += world.timestep;
     now.clock += world.timestep;
     if (now.clock < 0.05) return;
@@ -351,6 +464,9 @@ function Room({ restitution, friction, next, canPlace, onPlace }: { restitution:
   const setCursor = useCursor((s) => s.set);
   const height = next.shape === 'sphere' ? next.half[0] : next.half[1];
   const uniforms = useMemo(() => [{ uFloor: { value: 0 } }, { uFloor: { value: 1 } }], []);
+  // Resized with a slider, so it is made and thrown away outside the shared set.
+  const ghostShape = useMemo(() => createShape(next.shape, next.half, FAINT), [next]);
+  useEffect(() => () => ghostShape.dispose(), [ghostShape]);
 
   const hide = () => {
     if (ghost.current) ghost.current.visible = false;
@@ -394,8 +510,7 @@ function Room({ restitution, friction, next, canPlace, onPlace }: { restitution:
         <planeGeometry args={[60, 24]} />
         <shadowMaterial opacity={0.62} />
       </mesh>
-      <mesh ref={ghost} visible={false} raycast={() => null}>
-        <ShapeGeometry shape={next.shape} half={next.half} />
+      <mesh ref={ghost} visible={false} raycast={() => null} geometry={ghostShape}>
         <meshBasicMaterial color="#ffb27a" transparent opacity={0.28} depthWrite={false} />
       </mesh>
 
@@ -445,6 +560,7 @@ export function CollisionLabScene({ setup, pieces, run, restitution, friction, l
   const tight = useThree((s) => s.size.width / s.size.height < 1.5) && !compact;
   const reduced = useReducedMotion();
   const cradle = setup === 'cradle';
+  const shadowMap = useApp((s) => s.budget.shadowMap);
   const velocities = useMemo(() => new Map<number, Vec3>(), []);
 
   useEffect(() => {
@@ -469,10 +585,8 @@ export function CollisionLabScene({ setup, pieces, run, restitution, friction, l
       striker.setLinvel({ x: speed, y: 0, z: 0 }, true);
       striker.setAngvel({ x: 0, y: 0, z: -speed / y }, true);
     },
-    zoom(factor) {
-      const c = controls.current;
-      if (c) void c.dollyTo(c.distance / factor, true);
-    },
+    zoom: (factor) => zoomBy(controls, factor),
+    turn: (angle) => turnBy(controls, angle),
   }));
 
   return (
@@ -480,23 +594,24 @@ export function CollisionLabScene({ setup, pieces, run, restitution, friction, l
       <CameraController controls={controls} minDistance={4} maxDistance={20} minPolarAngle={0.35} maxPolarAngle={Math.PI * 0.485} />
       <color attach="background" args={['#08090d']} />
       <ambientLight intensity={0.2} color="#ffd9bd" />
-      <spotLight position={[-9, 8.5, 6]} angle={0.62} penumbra={0.55} intensity={900} color="#fff0e2" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.02} />
+      <spotLight key={shadowMap} position={[-9, 8.5, 6]} angle={0.62} penumbra={0.55} intensity={900} color="#fff0e2" castShadow shadow-mapSize={[shadowMap, shadowMap]} shadow-bias={-0.0004} shadow-normalBias={0.02} />
       <pointLight position={[7, 2.4, 3.6]} intensity={26} color="#ff9a5c" />
       <Studio intensity={0.62} violet="#ffd7b8" cyan="#9aa6ff" rim={WARM_RIM} />
 
-      <PhysicsWorld gravity={[0, -GRAVITY, 0]} hz={HZ} paused={paused} timeScale={slow ? 0.12 : 1}>
+      <PhysicsWorld gravity={[0, -GRAVITY, 0]} paused={paused} timeScale={slow ? 0.12 : 1}>
         <Hand
           maxForce={1500}
           maxThrow={16}
           paused={paused}
-          onGrab={() => controls.current && (controls.current.enabled = false)}
-          onRelease={() => controls.current && (controls.current.enabled = true)}
+          {...cameraLock(controls)}
         >
           <Room restitution={restitution} friction={friction} next={next} canPlace={!cradle} onPlace={onPlace} />
           <EnergyMeter run={run} velocities={velocities} />
-          {pieces.map((piece) => (
-            <Piece key={`${run}-${piece.id}`} piece={piece} restitution={restitution} friction={friction} registry={registry} impacts={impacts} velocities={velocities} />
-          ))}
+          <PartsProvider>
+            {pieces.map((piece) => (
+              <Piece key={`${run}-${piece.id}`} piece={piece} restitution={restitution} friction={friction} registry={registry} impacts={impacts} velocities={velocities} />
+            ))}
+          </PartsProvider>
           {cradle && (
             <Cradle
               key={`${run}-${lifted}`}
@@ -516,9 +631,7 @@ export function CollisionLabScene({ setup, pieces, run, restitution, friction, l
               }}
             />
           )}
-          <Strobe registry={registry} on={strobe} shape="sphere" run={run} />
-          <Strobe registry={registry} on={strobe} shape="box" run={run} />
-          <Strobe registry={registry} on={strobe} shape="cylinder" run={run} />
+          <Strobe registry={registry} on={strobe} run={run} />
         </Hand>
       </PhysicsWorld>
       <Aim registry={registry} />

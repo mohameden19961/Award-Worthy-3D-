@@ -1,11 +1,13 @@
 .label {
   display: block;
-  font-size: 0.875rem;
+  font-size: var(--t-control);
   font-weight: 500;
   line-height: 1;
   color: var(--text);
   white-space: nowrap;
-  text-shadow: 0 0 6px #08090d, 0 0 2px #08090d;
+  /* A veil, not a shadow: names must stay readable in front of the Sun. */
+  padding: 4px 7px;
+  background: rgb(var(--bg-rgb) / 0.66);
   user-select: none;
 }
 @media (max-width: 767px) {

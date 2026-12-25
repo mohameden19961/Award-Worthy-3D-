@@ -4,7 +4,7 @@
   left: 0;
   z-index: var(--z-cursor);
   pointer-events: none;
-  transition: opacity 0.2s;
+  transition: opacity var(--quick);
 }
 .cursor[data-mode='hidden'] {
   opacity: 0;
@@ -22,16 +22,16 @@
   opacity: 0.35;
   transform: scale(0.5);
   transition:
-    transform 0.4s var(--ease-spring),
-    border-color 0.2s,
-    opacity 0.2s;
+    transform var(--move) var(--ease-spring),
+    border-color var(--quick),
+    opacity var(--quick);
 }
 .dot {
   width: 5px;
   height: 5px;
   margin: -2.5px 0 0 -2.5px;
   background: var(--text);
-  transition: transform 0.3s var(--ease-spring);
+  transition: transform var(--quick) var(--ease-spring);
 }
 .cursor[data-mode='grab'] .ring,
 .cursor[data-mode='select'] .ring {

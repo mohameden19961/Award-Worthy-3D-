@@ -1,4 +1,5 @@
-import { useId, type CSSProperties } from 'react';
+import { useId, type CSSProperties, type KeyboardEvent } from 'react';
+import { clamp, keyStep, snap } from '@/lib/math';
 import { Tooltip } from './Tooltip';
 import styles from './Slider.module.css';
 
@@ -21,9 +22,22 @@ interface Props {
   disabled?: boolean;
 }
 
+const ARROWS: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 };
+
+/**
+ * A native range input. Dragging reaches every step. Arrow keys move a hundredth of the range,
+ * because crossing 30 m/s² one hundredth at a time would take three thousand presses; Shift gives
+ * back the fine step.
+ */
 export function Slider({ label, value, min, max, step, onChange, display, marks, hint, disabled }: Props) {
   const id = useId();
   const fraction = (v: number) => (v - min) / (max - min);
+  const onKeyDown = (event: KeyboardEvent) => {
+    const direction = ARROWS[event.key];
+    if (!direction || event.metaKey || event.ctrlKey || event.altKey) return;
+    event.preventDefault();
+    onChange(clamp(snap(value + direction * (event.shiftKey ? step : keyStep(min, max, step)), step), min, max));
+  };
   return (
     <div className={styles.slider} data-disabled={disabled || undefined}>
       <div className={styles.head}>
@@ -42,6 +56,7 @@ export function Slider({ label, value, min, max, step, onChange, display, marks,
           disabled={disabled}
           aria-valuetext={display}
           onChange={(e) => onChange(Number(e.target.value))}
+          onKeyDown={onKeyDown}
         />
       </div>
       {marks && (

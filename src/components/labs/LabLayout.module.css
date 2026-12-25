@@ -1,6 +1,6 @@
 .stage {
   --panel-w: 340px;
-  --panel-bg: #11131a;
+  --panel-bg: var(--surface);
   position: relative;
   height: 100svh;
   min-height: 680px;
@@ -35,11 +35,11 @@
 }
 .readout dt {
   font-size: var(--t-small);
-  color: var(--muted);
+  color: var(--on-scene);
 }
 .readout dd {
   margin: 0;
-  font-size: 1.375rem;
+  font-size: var(--t-value);
   font-weight: 550;
   line-height: 1.25;
   min-width: 3.4em;
@@ -48,7 +48,7 @@
   margin-left: 4px;
   font-size: var(--t-small);
   font-weight: 450;
-  color: var(--text-soft);
+  color: var(--on-scene);
 }
 
 .offline {
@@ -61,7 +61,7 @@
   color: var(--text-soft);
 }
 .offline h2 {
-  font-size: 1.375rem;
+  font-size: var(--t-value);
   color: var(--text);
 }
 .offline p {
@@ -76,7 +76,7 @@
   width: var(--panel-w);
   max-height: calc(100% - var(--header-h) - 40px);
   background: var(--panel-bg);
-  box-shadow: inset 0 0 0 1px var(--line);
+  box-shadow: var(--edge);
 }
 .transport {
   display: flex;
@@ -95,34 +95,29 @@
   height: 44px;
   border-radius: 50%;
   transition:
-    background-color 0.25s,
-    color 0.25s,
-    transform 0.4s var(--ease-spring);
+    background-color var(--quick),
+    color var(--quick),
+    transform var(--move) var(--ease-spring);
 }
 .play {
   background: var(--lab-accent);
   color: var(--bg);
 }
 .round {
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  box-shadow: var(--edge-strong);
 }
-.round:hover:not(:disabled),
+.round:hover:not([aria-disabled='true']),
 .round[aria-pressed='true'] {
   background: var(--text);
   color: var(--bg);
 }
-.round:disabled {
+.round[aria-disabled='true'] {
   opacity: 0.4;
   cursor: not-allowed;
 }
 .play:active,
-.round:active:not(:disabled) {
+.round:active:not([aria-disabled='true']) {
   transform: scale(0.88);
-}
-.play:focus-visible,
-.round:focus-visible,
-.expand:focus-visible {
-  border-radius: 50%;
 }
 .status {
   display: flex;
@@ -139,7 +134,7 @@
   color: var(--muted);
 }
 .expand svg {
-  transition: transform 0.4s var(--ease-settle);
+  transition: transform var(--move) var(--ease-settle);
 }
 .expand[aria-expanded='true'] svg {
   transform: rotate(180deg);
@@ -153,18 +148,84 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
+.controls > * {
+  flex-shrink: 0;
+}
 .controls[hidden] {
   display: none;
 }
 
-.hint {
+/* The free space beside the instrument panel, low enough to stay clear of the action. */
+.foot {
   position: absolute;
   left: var(--gutter);
+  right: calc(var(--panel-w) + var(--gutter) * 2);
   bottom: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  pointer-events: none;
+}
+.notice {
+  display: flex;
+}
+.notice p {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 44px;
+  padding: 8px 18px;
+  background: var(--panel-bg);
+  box-shadow: var(--edge);
+  font-size: var(--t-small);
+  color: var(--text);
+  animation: arrive 0.45s var(--ease-settle);
+}
+.notice button {
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: var(--round);
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+  pointer-events: auto;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  padding: 5px 12px 5px 10px;
+  background: var(--lab-accent);
+  color: var(--bg);
+  font-size: var(--t-small);
+  font-weight: 600;
+}
+.empty {
+  position: absolute;
+  top: 50%;
+  left: calc((100% - var(--panel-w) - var(--gutter)) / 2);
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  width: min(300px, 80vw);
+  transform: translate(-50%, -50%);
+  text-align: center;
+  color: var(--text-soft);
+}
+
+.hint {
   max-width: 34rem;
   font-size: var(--t-small);
-  color: var(--text-soft);
-  pointer-events: none;
+  color: var(--on-scene);
 }
 .hint a {
   display: inline-block;
@@ -197,7 +258,7 @@
 }
 .explain > :global(.prose) {
   grid-column: 7 / 12;
-  font-size: 1.125rem;
+  font-size: var(--t-read);
   color: var(--text-soft);
 }
 .explain > :global(.prose) strong {
@@ -216,8 +277,11 @@
   padding-top: 32px;
   border-top: 1px solid var(--line);
 }
+.keysHead {
+  grid-column: 1 / 5;
+}
 .keys h2 {
-  grid-column: 1 / 7;
+  margin-bottom: 14px;
   font-size: var(--t-h4);
 }
 .keys dl {
@@ -225,6 +289,10 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px 32px;
+}
+.keys dl[data-off] kbd {
+  color: var(--muted);
+  text-decoration: line-through;
 }
 .keys dl div {
   display: flex;
@@ -238,7 +306,7 @@
 }
 .keys dd {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--t-ui);
   color: var(--text-soft);
 }
 .keys kbd {
@@ -255,7 +323,7 @@
   padding-block: var(--s-5) var(--s-6);
   border-top: 1px solid var(--line);
   overflow: hidden;
-  transition: color 0.4s;
+  transition: color var(--move);
 }
 .next > span {
   position: relative;
@@ -315,7 +383,7 @@
     gap: 6px 22px;
   }
   .readout dd {
-    font-size: 1.0625rem;
+    font-size: var(--t-read);
   }
   .panel {
     top: auto;
@@ -324,6 +392,8 @@
     right: 0;
     width: auto;
     max-height: 62%;
+    /* Not quite opaque. Chromium stops showing a live canvas once an opaque box covers most of it. */
+    background: rgb(17 19 26 / 0.97);
     box-shadow: inset 0 1px 0 var(--line);
   }
   .panel[data-open='false'] .transport {
@@ -335,14 +405,25 @@
   .controls {
     padding: 18px var(--gutter) 24px;
   }
-  .hint {
+  .empty {
+    top: 42%;
+    left: 50%;
+  }
+  .foot {
     bottom: 84px;
     right: var(--gutter);
+  }
+  /* The open panel takes the lower part of the stage. Messages move above it, the hint makes way. */
+  .panel[data-open='true'] ~ .foot {
+    bottom: calc(62% + 12px);
+  }
+  .panel[data-open='true'] ~ .foot .hint {
+    display: none;
   }
   .explain > h2,
   .explain > :global(.prose),
   .explainFigure,
-  .keys h2,
+  .keysHead,
   .keys dl {
     grid-column: 1 / -1;
   }
@@ -354,7 +435,8 @@
   .hint p {
     display: none;
   }
-  .keys {
+  .keys h2,
+  .keys dl {
     display: none;
   }
 }
@@ -363,5 +445,50 @@
   .offline {
     top: auto;
     bottom: 96px;
+  }
+}
+
+@media (forced-colors: active) {
+  .play,
+  .round,
+  .panel {
+    border: 1px solid ButtonText;
+  }
+  .round[aria-pressed='true'] {
+    border: 4px solid Highlight;
+  }
+}
+/* A phone on its side. The canvas takes every swipe, so nothing may lie below the fold. */
+@media (max-height: 540px) and (max-width: 1023px) {
+  .stage {
+    min-height: 320px;
+  }
+  .heading {
+    top: calc(var(--header-h) - 6px);
+    right: 50%;
+  }
+  .heading h1 {
+    font-size: 1.75rem;
+  }
+  .readouts {
+    margin-top: 6px;
+  }
+  .panel {
+    left: auto;
+    width: min(400px, 50%);
+    max-height: calc(100% - var(--header-h));
+    box-shadow: var(--edge);
+  }
+  .transport,
+  .controls {
+    padding-inline: 16px;
+  }
+  .foot,
+  .panel[data-open='true'] ~ .foot {
+    right: calc(min(400px, 50%) + 12px);
+    bottom: 12px;
+  }
+  .hint p {
+    display: none;
   }
 }

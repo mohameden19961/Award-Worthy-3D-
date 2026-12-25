@@ -1,0 +1,29 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--t-small);
+}
+.row > span {
+  flex: 1;
+  color: var(--text-soft);
+}
+.row button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: var(--t-read);
+  color: var(--text);
+  transition: background-color var(--quick);
+}
+.row button:hover {
+  background: var(--surface-3);
+}
+@media (pointer: coarse) {
+  .row button {
+    width: 44px;
+    height: 44px;
+  }
+}

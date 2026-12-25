@@ -1,19 +1,24 @@
 import { ChartPie, Rocket, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { ThirdLaw } from '@/components/diagrams/ThirdLaw';
 import { Explain, LabLayout, Readout } from '@/components/labs/LabLayout';
+import { ViewButtons } from '@/components/labs/ViewButtons';
 import { CanvasScene } from '@/components/three/CanvasScene';
+import { Button } from '@/components/ui/Button';
 import { well } from '@/components/ui/MassType';
 import { Segmented } from '@/components/ui/Segmented';
 import { Slider } from '@/components/ui/Slider';
 import { Toggle } from '@/components/ui/Toggle';
+import { useAddress } from '@/hooks/useAddress';
 import { useHotkeys } from '@/hooks/useHotkeys';
-import { fixed } from '@/lib/format';
+import { useNotice } from '@/hooks/useNotice';
+import { fixed, listOf } from '@/lib/format';
 import { clamp } from '@/lib/math';
 import { buildSystem, createProbe, describeOrbit, ESCAPE_RATIO, launchState, PLANETS, STAR_MU, type OrbitBody } from '@/physics/orbitSystem';
 import type { Vec3 } from '@/physics/vec';
-import { OrbitsLabScene, type OrbitsLabHandle, type OrbitView } from '@/scenes/OrbitsLabScene';
+import { OrbitsLabScene } from '@/scenes';
+import type { OrbitsLabHandle, OrbitView } from '@/scenes/OrbitsLabScene';
 import { useOrbitTelemetry } from '@/store/telemetry';
 import { asset } from '@/lib/asset';
 import styles from './Orbits.module.css';
@@ -31,13 +36,16 @@ const VIEWS: ReadonlyArray<{ value: OrbitView; label: string }> = [
 
 function SelectedReadouts({ id }: { id: string }) {
   const reading = useOrbitTelemetry((s) => s.readings[id]);
-  const lost = !reading || reading.state === 'fell' || reading.state === 'gone';
+  const live = reading && reading.state !== 'fell' && reading.state !== 'gone' ? reading : undefined;
+  // Without gravity there is no circular speed to compare with and no conic section to measure.
+  const show = (value: number | undefined, digits: (v: number) => string) => (value === undefined || !Number.isFinite(value) ? '–' : digits(value));
+  const two = (v: number) => v.toFixed(2);
   return (
     <dl className={styles.readings}>
-      <Readout label="Distance" value={lost ? '–' : fixed(reading.distance)} unit="star radii" />
-      <Readout label="Speed" value={lost ? '–' : reading.ratio.toFixed(2)} unit="× circular" />
-      <Readout label="Eccentricity" value={lost ? '–' : reading.eccentricity.toFixed(2)} />
-      <Readout label="Lap time" value={lost || !Number.isFinite(reading.period) ? '–' : fixed(reading.period)} unit={lost || !Number.isFinite(reading.period) ? 'none' : 's'} />
+      <Readout label="Distance" value={show(live?.distance, fixed)} unit="star radii" />
+      <Readout label="Speed" value={show(live?.ratio, two)} unit="× circular" />
+      <Readout label="Eccentricity" value={show(live?.eccentricity, two)} />
+      <Readout label="Lap time" value={show(live?.period, fixed)} unit={Number.isFinite(live?.period) ? 's' : 'none'} />
     </dl>
   );
 }
@@ -49,7 +57,7 @@ function BodyList({ bodies, selected, onSelect, onRemove }: { bodies: OrbitBody[
     <ul className={styles.bodies}>
       {bodies.map((b) => {
         const r = readings[b.id];
-        const path = !r ? '' : r.state === 'fell' ? 'Fell into the star' : r.state === 'gone' ? 'Left for good' : describeOrbit(r.eccentricity, r.state === 'bound', r.periapsis);
+        const path = !r ? '' : r.state === 'fell' ? 'Fell into the star' : r.state === 'gone' ? 'Left for good' : describeOrbit(r.eccentricity, r.state === 'bound', r.periapsis, r.inbound);
         return (
           <li key={b.id}>
             <button type="button" aria-pressed={b.id === selected} onClick={() => onSelect(b.id)}>
@@ -95,6 +103,10 @@ export default function Orbits() {
   const [view, setView] = useState<OrbitView>('free');
   const [aiming, setAiming] = useState(false);
 
+  const { notice, say, clear } = useNotice();
+  const [spoken, setSpoken] = useState('');
+  useAddress({ speed: ratio === 1 ? undefined : String(ratio), areas: areas ? '1' : undefined });
+
   const mu = STAR_MU * pull;
   const current = bodies.find((b) => b.id === selected) ?? bodies[0];
   const planet = PLANETS.find((p) => p.id === current.id);
@@ -103,26 +115,55 @@ export default function Orbits() {
 
   useEffect(() => useOrbitTelemetry.setState({ readings: {}, areas: [] }), []);
 
+  // A change of speed can doom several bodies within a second. They share one message.
+  const lost = useRef<{ fell: string[]; gone: string[]; since: number }>({ fell: [], gone: [], since: 0 });
+
   const reset = () => {
     setBodies(buildSystem(mu, ratio));
     if (!planet) setSelected('vesper');
     setPaused(false);
     setAiming(false);
+    clear();
+    lost.current.since = 0;
     setRun((n) => n + 1);
   };
+  const report = useCallback(
+    (body: OrbitBody, state: 'fell' | 'gone') => {
+      const now = performance.now();
+      if (now - lost.current.since > 4000) lost.current = { fell: [], gone: [], since: now };
+      lost.current[state].push(body.name);
+      const { fell, gone } = lost.current;
+      say([fell.length ? `${listOf(fell)} fell into the star.` : '', gone.length ? `${listOf(gone)} left for good.` : ''].filter(Boolean).join(' '));
+      if (body.look) return;
+      setBodies((list) => list.filter((b) => b.id !== body.id));
+      setSelected((s) => (s === body.id ? 'vesper' : s));
+    },
+    [say],
+  );
   const changeSpeed = (value: number) => {
     setRatio(value);
     scene.current?.setSpeed(value, scope === 'one' ? current.id : null);
   };
   const remove = (id: string) => {
+    const index = bodies.findIndex((b) => b.id === id);
+    const back = { ...bodies[index], ...scene.current?.motion(id) };
     setBodies((list) => list.filter((b) => b.id !== id));
     setSelected((s) => (s === id ? 'vesper' : s));
+    say(`${back.name} removed.`, {
+      label: 'Undo',
+      run: () => {
+        setBodies((list) => (list.length < PLANETS.length + MAX_PROBES ? [...list.slice(0, index), back, ...list.slice(index)] : list));
+        setSelected(id);
+        clear();
+      },
+    });
   };
   const launch = (position: Vec3, velocity: Vec3) => {
     if (full) return;
     const probe = createProbe({ ...position }, { ...velocity });
     setBodies((list) => [...list, probe]);
     setSelected(probe.id);
+    setSpoken(`${probe.name} launched.`);
     setAiming(false);
     setPaused(false);
   };
@@ -133,7 +174,9 @@ export default function Orbits() {
   };
   const cycle = (step: number) => {
     const i = bodies.findIndex((b) => b.id === selected);
-    setSelected(bodies[(i + step + bodies.length) % bodies.length].id);
+    const to = bodies[(i + step + bodies.length) % bodies.length];
+    setSelected(to.id);
+    setSpoken(`${to.name} picked.`);
   };
 
   useHotkeys({
@@ -143,6 +186,9 @@ export default function Orbits() {
     enter: () => !full && launchHere(),
     escape: () => setAiming(false),
     e: () => setAreas((v) => !v),
+    delete: () => !planet && remove(current.id),
+    backspace: () => !planet && remove(current.id),
+    u: () => notice?.action?.run(),
     '[': () => cycle(-1),
     ']': () => cycle(1),
     '1': () => setView('free'),
@@ -169,6 +215,8 @@ export default function Orbits() {
       paused={paused}
       onTogglePause={() => setPaused((v) => !v)}
       onReset={reset}
+      notice={notice}
+      spoken={spoken}
       status={`${PLANETS.length} planets${probes ? `, ${probes} ${probes === 1 ? 'probe' : 'probes'}` : ''}`}
       actions={[
         { label: full ? 'Eight probes is the limit' : aiming ? 'Cancel launch' : 'Launch a probe', icon: aiming ? X : Rocket, onClick: () => setAiming((v) => !v), pressed: aiming, disabled: full && !aiming },
@@ -189,7 +237,9 @@ export default function Orbits() {
         ['N', 'Aim a probe'],
         ['Enter', 'Launch a probe at the chosen speed'],
         ['E', 'Equal areas'],
-        ['[ ]', 'Pick a planet'],
+        ['[ ]', 'Pick a planet or probe'],
+        ['Delete', 'Remove the picked probe'],
+        ['U', 'Undo the removal'],
         ['1 to 4', 'Change view'],
         ['+ −', 'Zoom'],
       ]}
@@ -217,13 +267,16 @@ export default function Orbits() {
             aiming={aiming}
             onSelect={setSelected}
             onLaunch={launch}
-            onLost={remove}
+            onLost={report}
           />
         </CanvasScene>
       }
       controls={
         <>
-          <Segmented legend="View" options={VIEWS} value={view} onChange={setView} columns={2} />
+          <div>
+            <Segmented legend="View" options={VIEWS} value={view} onChange={setView} columns={2} />
+            <ViewButtons scene={scene} />
+          </div>
           <Slider
             label="Orbital speed"
             value={ratio}
@@ -239,6 +292,9 @@ export default function Orbits() {
             hint="Sets the sideways speed now, as a multiple of what a circular orbit needs at that distance."
           />
           <p className={styles.note}>{speedNote}</p>
+          <Button onClick={launchHere} icon={Rocket} variant="outline" size="sm" disabled={full}>
+            {full ? 'Eight probes is the limit' : 'Launch a probe at this speed'}
+          </Button>
           <Segmented
             legend="Apply speed to"
             options={[

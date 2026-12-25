@@ -23,16 +23,33 @@
   }
 }
 
-/* A single body falling back into place while a scene compiles. */
+/* A single body falling back into place while a scene loads. Words join it if that takes long. */
 .loading {
   position: absolute;
-  left: calc(50% - 6px);
-  top: 50%;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  pointer-events: none;
+}
+.loading i {
   width: 12px;
   height: 12px;
   border-radius: 50%;
   background: var(--primary);
   animation: bounce 0.62s cubic-bezier(0.33, 0.66, 0.66, 1) infinite alternate;
+}
+.loading p {
+  font-size: var(--t-control);
+  color: var(--on-scene);
+  opacity: 0;
+  animation: appear 0.4s 1.6s forwards;
+}
+@keyframes appear {
+  to {
+    opacity: 1;
+  }
 }
 @keyframes bounce {
   to {
@@ -58,13 +75,13 @@
 .notice > div {
   max-width: 30rem;
   padding: 24px;
-  background: rgba(8, 9, 13, 0.88);
+  background: rgb(var(--bg-rgb) / 0.88);
   color: var(--text-soft);
-  font-size: 0.9375rem;
+  font-size: var(--t-ui);
 }
 .noticeTitle {
   margin-bottom: 8px;
-  font-size: 1.125rem;
+  font-size: var(--t-read);
   font-weight: 600;
   color: var(--text);
 }
@@ -72,7 +89,7 @@
   height: 44px;
   margin-top: 16px;
   padding: 0 22px;
-  border-radius: 999px;
+  border-radius: var(--round);
   background: var(--primary);
   color: var(--bg);
   font-weight: 600;

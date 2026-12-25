@@ -1,70 +1,99 @@
 /**
- * Device capability detection.
+ * Device capability detection and picture quality.
  *
- * The site ships one set of scenes and three budgets. The tier picks resolution,
- * shadows, post-processing and particle counts; it never removes a feature.
- * Append ?quality=low|medium|high to any URL to override it.
+ * The site ships one set of scenes and four budgets. A tier decides resolution, shadows,
+ * post-processing, mesh detail and particle counts. It never removes a feature and never
+ * changes the physics. Append ?quality=low|medium|high|ultra to any URL to pin one.
  */
-export type Tier = 'low' | 'medium' | 'high';
+export const TIERS = ['low', 'medium', 'high', 'ultra'] as const;
+export type Tier = (typeof TIERS)[number];
+/** What a visitor can ask for. 'auto' starts from the device and follows the measured frame rate. */
+export type Choice = 'auto' | Tier;
 
 export interface QualityBudget {
   dpr: [number, number];
-  shadows: boolean;
+  /** Side of the shadow map, in texels. */
   shadowMap: number;
   post: boolean;
   msaa: number;
   /** Multiplier on particle counts. */
   particles: number;
-  /** Segments for the hero sphere. */
-  segments: number;
-  /** Physics sub-steps per second in the labs. */
-  physicsHz: number;
+  /** Segments around the hero sphere, whose surface is displaced per vertex. */
+  heroSegments: number;
+  /** Segments around and along an ordinary polished sphere. */
+  sphere: [around: number, along: number];
   /** Ray steps when tracing light around the black hole. */
   raySteps: number;
-  /** Most bodies a lab lets you add. */
-  maxBodies: number;
 }
 
 export const BUDGETS: Record<Tier, QualityBudget> = {
-  high: { dpr: [1, 1.75], shadows: true, shadowMap: 2048, post: true, msaa: 4, particles: 1, segments: 192, physicsHz: 240, raySteps: 110, maxBodies: 28 },
-  medium: { dpr: [1, 1.5], shadows: true, shadowMap: 1024, post: true, msaa: 2, particles: 0.6, segments: 128, physicsHz: 120, raySteps: 80, maxBodies: 22 },
-  low: { dpr: [0.8, 1.25], shadows: true, shadowMap: 512, post: false, msaa: 0, particles: 0.3, segments: 80, physicsHz: 120, raySteps: 48, maxBodies: 14 },
+  ultra: { dpr: [1, 2], shadowMap: 2048, post: true, msaa: 8, particles: 1, heroSegments: 160, sphere: [72, 48], raySteps: 140 },
+  high: { dpr: [1, 1.75], shadowMap: 2048, post: true, msaa: 4, particles: 1, heroSegments: 128, sphere: [56, 36], raySteps: 110 },
+  medium: { dpr: [1, 1.5], shadowMap: 1024, post: true, msaa: 2, particles: 0.6, heroSegments: 96, sphere: [40, 28], raySteps: 80 },
+  low: { dpr: [0.8, 1.25], shadowMap: 512, post: false, msaa: 0, particles: 0.3, heroSegments: 64, sphere: [32, 20], raySteps: 48 },
 };
 
-export interface DeviceProfile {
-  webgl: boolean;
-  tier: Tier;
+export const isTier = (value: unknown): value is Tier => TIERS.includes(value as Tier);
+export const isChoice = (value: unknown): value is Choice => value === 'auto' || isTier(value);
+
+/** What the browser says about the machine. Everything here can be missing or wrong. */
+export interface DeviceFacts {
+  renderer: string;
+  cores: number;
+  /** Gigabytes. Only Chromium reports it. */
+  memory: number;
+  touch: boolean;
+  /** Shorter side of the window, in CSS pixels. */
+  side: number;
+}
+
+export interface Rating {
+  /** Where automatic quality starts. */
+  start: Tier;
+  /** The highest tier automatic quality may climb to. */
+  ceiling: Tier;
+  /** Drawn by the processor instead of a graphics chip. */
   software: boolean;
 }
 
-const requested = () => {
-  const value = new URLSearchParams(window.location.search).get('quality');
-  return value === 'low' || value === 'medium' || value === 'high' ? value : null;
-};
+/**
+ * A first guess, corrected later by measuring. It errs low on small machines, where a slow
+ * first impression costs more than a slightly plainer picture, and leaves room to climb.
+ */
+export function rateDevice({ renderer, cores, memory, touch, side }: DeviceFacts): Rating {
+  const software = /swiftshader|llvmpipe|software|basic render/i.test(renderer);
+  if (software) return { start: 'low', ceiling: 'low', software };
 
-/** True when the URL pins a tier, which also switches automatic step-down off. */
-export const qualityLocked = requested() !== null;
+  let start: Tier = 'high';
+  if (touch || cores <= 4 || memory <= 4 || /intel.*(hd|uhd) graphics/i.test(renderer)) start = 'medium';
+  if (cores <= 2 || memory <= 2 || (touch && side < 700 && (cores <= 6 || memory <= 4))) start = 'low';
+  return { start, ceiling: touch ? 'high' : 'ultra', software };
+}
+
+export type DeviceProfile = Rating & { webgl: boolean };
 
 export function profileDevice(): DeviceProfile {
-  const canvas = document.createElement('canvas');
-  const gl = canvas.getContext('webgl2');
-  if (!gl) return { webgl: false, tier: 'low', software: false };
+  const gl = document.createElement('canvas').getContext('webgl2');
+  if (!gl) return { webgl: false, start: 'low', ceiling: 'low', software: false };
 
   const info = gl.getExtension('WEBGL_debug_renderer_info');
   const renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
   gl.getExtension('WEBGL_lose_context')?.loseContext();
 
-  const software = /swiftshader|llvmpipe|software|basic render/i.test(renderer);
-  const override = requested();
-  if (override) return { webgl: true, tier: override, software };
+  return {
+    webgl: true,
+    ...rateDevice({
+      renderer,
+      cores: navigator.hardwareConcurrency ?? 4,
+      memory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8,
+      touch: window.matchMedia('(pointer: coarse)').matches,
+      side: Math.min(window.innerWidth, window.innerHeight),
+    }),
+  };
+}
 
-  const cores = navigator.hardwareConcurrency ?? 4;
-  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
-  const touch = window.matchMedia('(pointer: coarse)').matches;
-  const small = Math.min(window.innerWidth, window.innerHeight) < 700;
-
-  let tier: Tier = 'high';
-  if (touch || cores <= 4 || memory <= 4 || /intel.*(hd|uhd) graphics/i.test(renderer)) tier = 'medium';
-  if (software || cores <= 2 || memory <= 2 || (touch && small && (cores <= 6 || memory <= 4))) tier = 'low';
-  return { webgl: true, tier, software };
+/** The tier pinned by the address, for measurements and bug reports. */
+export function requestedTier(search: string): Tier | null {
+  const value = new URLSearchParams(search).get('quality');
+  return isTier(value) ? value : null;
 }

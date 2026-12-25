@@ -1,6 +1,7 @@
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useImperativeHandle, useMemo, useRef, type Ref } from 'react';
 import { MeshPhysicalMaterial, Vector3, Vector4, type Mesh } from 'three';
+import { useAmbient } from '@/hooks/useMediaQuery';
 import { useApp } from '@/store/app';
 
 export interface TidalSphereHandle {
@@ -45,7 +46,7 @@ vec3 surface(vec3 n){ return n * (uRadius + swell(n)); }
 
 /** A mass of liquid metal. Its shape is computed per vertex, normals included. */
 export function TidalSphere({ radius, ref, onPointerDown }: Props) {
-  const segments = useApp((s) => s.budget.segments);
+  const segments = useApp((s) => s.budget.heroSegments);
   const mesh = useRef<Mesh>(null);
 
   const sim = useMemo(
@@ -128,6 +129,7 @@ export function TidalSphere({ radius, ref, onPointerDown }: Props) {
     [sim],
   );
 
+  const ambient = useAmbient();
   useFrame((_, delta) => {
     const dt = Math.min(delta, 1 / 30);
     // An under-damped spring, so the surface sloshes past its target and settles.
@@ -137,12 +139,12 @@ export function TidalSphere({ radius, ref, onPointerDown }: Props) {
     sim.uniforms.uRipples.value.forEach((r) => {
       if (r.w >= 0) r.w += dt;
     });
-    if (mesh.current) mesh.current.rotation.y += dt * 0.04;
+    if (mesh.current) mesh.current.rotation.y += dt * 0.04 * ambient;
   });
 
   return (
     <mesh ref={mesh} material={material} castShadow receiveShadow onPointerDown={onPointerDown}>
-      <sphereGeometry args={[radius, segments, segments]} />
+      <sphereGeometry args={[radius, segments, Math.round(segments * 0.75)]} />
     </mesh>
   );
 }

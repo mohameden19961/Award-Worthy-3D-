@@ -85,8 +85,7 @@ p {
 
 :focus-visible {
   outline: 2px solid var(--secondary);
-  outline-offset: 4px;
-  border-radius: 2px;
+  outline-offset: 4px; /* The ring follows the shape it surrounds. */
 }
 
 main:focus,
@@ -114,7 +113,7 @@ h1:focus {
   padding: 12px 20px;
   background: var(--text);
   color: var(--bg);
-  border-radius: 999px;
+  border-radius: var(--round);
   font-weight: 600;
   transform: translateY(-200%);
 }
@@ -185,7 +184,7 @@ h1:focus {
   text-decoration-color: var(--line-strong);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.28em;
-  transition: text-decoration-color 0.25s;
+  transition: text-decoration-color var(--quick);
 }
 .link:hover {
   text-decoration-color: var(--primary);
@@ -201,4 +200,14 @@ h1:focus {
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
+}
+/* The same, switched on in this site's settings. */
+:root[data-calm] *,
+:root[data-calm] *::before,
+:root[data-calm] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
 }

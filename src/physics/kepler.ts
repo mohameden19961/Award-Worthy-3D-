@@ -1,11 +1,13 @@
-import { add, cross, dot, length, normalize, scale, sub, vec, type Vec3 } from './vec';
+import { cross, dot, length, normalize, scale, sub, vec, type Vec3 } from './vec';
 
 export interface Orbit {
-  /** Eccentricity: 0 circle, below 1 ellipse, 1 or more escape. */
+  /** Eccentricity: 0 circle, below 1 ellipse, 1 or more escape, infinite for a straight line. */
   e: number;
   /** Semi-major axis. Negative for an escape trajectory. */
   a: number;
   bound: boolean;
+  /** Getting closer to the mass at this moment. */
+  inbound: boolean;
   periapsis: number;
   apoapsis: number;
   period: number;
@@ -21,16 +23,24 @@ export interface Orbit {
 export const circularSpeed = (mu: number, r: number) => Math.sqrt(mu / r);
 export const escapeSpeed = (mu: number, r: number) => Math.sqrt((2 * mu) / r);
 
-/** The two-body orbit implied by a position and velocity around a fixed mass at the origin. */
+/**
+ * The two-body orbit implied by a position and velocity around a fixed mass at the origin.
+ *
+ * Two limits have no conic section and are handled on their own. Without gravity the path is a
+ * straight line, reported with infinite eccentricity. Without sideways motion it is a straight
+ * fall: an ellipse squeezed flat, with eccentricity 1 and a periapsis of 0, yet still bound.
+ */
 export function orbitFromState(r: Vec3, v: Vec3, mu: number): Orbit {
   const h = cross(r, v);
   const dist = length(r);
+  const h2 = dot(h, h);
+  if (!(mu > 0)) return straightLine(r, v);
+
   const energy = dot(v, v) / 2 - mu / dist;
   const eVec = sub(scale(cross(v, h), 1 / mu), scale(r, 1 / dist));
-  const e = length(eVec);
-  const h2 = dot(h, h);
   const p = h2 / mu;
-  const bound = energy < 0 && e < 1;
+  const bound = energy < 0;
+  const e = bound ? Math.min(length(eVec), 1) : length(eVec);
   const a = Math.abs(energy) < 1e-9 ? Infinity : -mu / (2 * energy);
   const toPeriapsis = e > 1e-5 ? normalize(eVec) : normalize(r);
   const ahead = h2 > 1e-12 ? normalize(cross(h, toPeriapsis)) : normalize(cross(vec(0, 1, 0), toPeriapsis));
@@ -38,31 +48,68 @@ export function orbitFromState(r: Vec3, v: Vec3, mu: number): Orbit {
     e,
     a,
     bound,
+    inbound: dot(r, v) < 0,
     p,
     energy,
     periapsis: p / (1 + e),
-    apoapsis: bound ? p / (1 - e) : Infinity,
+    apoapsis: bound ? a * (1 + e) : Infinity,
     period: bound ? 2 * Math.PI * Math.sqrt((a * a * a) / mu) : Infinity,
     toPeriapsis,
     ahead,
   };
 }
 
+/** Newton's first law: with nothing pulling, the path is the tangent. */
+function straightLine(r: Vec3, v: Vec3): Orbit {
+  const speed = length(v);
+  // A body at rest stays where it is: a path of one point.
+  const ahead = speed > 1e-9 ? scale(v, 1 / speed) : vec();
+  const closest = sub(r, scale(ahead, dot(r, ahead)));
+  const periapsis = length(closest);
+  return {
+    e: Infinity,
+    a: Infinity,
+    bound: false,
+    inbound: dot(r, v) < 0,
+    p: Infinity,
+    energy: (speed * speed) / 2,
+    periapsis,
+    apoapsis: Infinity,
+    period: Infinity,
+    toPeriapsis: periapsis > 1e-9 ? normalize(closest) : normalize(cross(vec(0, 1, 0), ahead)),
+    ahead,
+  };
+}
+
 /** Samples an orbit into `out` (xyz triplets). Escape paths are clipped at `maxRadius`. */
 export function sampleOrbit(orbit: Orbit, count: number, maxRadius: number, out: Float32Array) {
-  const { e, p, toPeriapsis, ahead } = orbit;
+  const { e, p, toPeriapsis, ahead, periapsis, apoapsis } = orbit;
+  const put = (i: number, x: number, y: number) => {
+    out[i * 3] = toPeriapsis.x * x + ahead.x * y;
+    out[i * 3 + 1] = toPeriapsis.y * x + ahead.y * y;
+    out[i * 3 + 2] = toPeriapsis.z * x + ahead.z * y;
+  };
+
+  if (e === Infinity) {
+    const half = Math.sqrt(Math.max(0, maxRadius * maxRadius - periapsis * periapsis));
+    for (let i = 0; i < count; i++) put(i, periapsis, half * ((2 * i) / (count - 1) - 1));
+    return;
+  }
+  if (p < 1e-9) {
+    const top = Math.min(apoapsis, maxRadius);
+    for (let i = 0; i < count; i++) put(i, (-top * i) / (count - 1), 0);
+    return;
+  }
+
   let limit = Math.PI;
-  if (!orbit.bound || orbit.apoapsis > maxRadius) {
+  if (!orbit.bound || apoapsis > maxRadius) {
     const cos = Math.min(1, Math.max(-1, (p / maxRadius - 1) / Math.max(e, 1e-6)));
     limit = Math.acos(cos);
   }
   for (let i = 0; i < count; i++) {
     const nu = -limit + (2 * limit * i) / (count - 1);
     const r = p / (1 + e * Math.cos(nu));
-    const point = add(scale(toPeriapsis, r * Math.cos(nu)), scale(ahead, r * Math.sin(nu)));
-    out[i * 3] = point.x;
-    out[i * 3 + 1] = point.y;
-    out[i * 3 + 2] = point.z;
+    put(i, r * Math.cos(nu), r * Math.sin(nu));
   }
 }
 

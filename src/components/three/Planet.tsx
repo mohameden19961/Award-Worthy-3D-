@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { AdditiveBlending, BackSide, Color, DoubleSide, RepeatWrapping, ShaderMaterial, TextureLoader, Vector3, Vector4, type Group, type Mesh } from 'three';
+import { useAmbient } from '@/hooks/useMediaQuery';
 import {
   airFragment,
   airVertex,
@@ -117,8 +118,9 @@ export function Planet({ look, radius, sun = ORIGIN, sunColor = '#fff3e2', sunIn
     [surface, air, ring],
   );
 
+  const flow = useAmbient();
   useFrame((_, delta) => {
-    const dt = Math.min(delta, 0.05);
+    const dt = Math.min(delta, 0.05) * flow;
     surface.uniforms.uTime.value += dt;
     if (spin.current) spin.current.rotation.y += dt * (look.spin ?? 0.12);
   });
@@ -183,8 +185,9 @@ export function Sun({ radius, hot = '#fff1cf', cool = '#ff9a3d', glow = '#ffb066
     },
     [surface, halo],
   );
+  const flow = useAmbient();
   useFrame((_, delta) => {
-    const dt = Math.min(delta, 0.05);
+    const dt = Math.min(delta, 0.05) * flow;
     surface.uniforms.uTime.value += dt;
     halo.uniforms.uTime.value += dt;
   });

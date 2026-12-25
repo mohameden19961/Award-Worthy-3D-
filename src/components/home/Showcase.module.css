@@ -14,7 +14,7 @@
   inset: 0 0 auto;
   z-index: 1;
   height: 180px;
-  background: linear-gradient(var(--bg), rgba(8, 9, 13, 0));
+  background: linear-gradient(var(--bg), rgb(var(--bg-rgb) / 0));
   pointer-events: none;
 }
 .copy {
@@ -47,8 +47,8 @@
 }
 .controls fieldset {
   padding: 4px;
-  background: rgba(8, 9, 13, 0.72);
-  border-radius: 999px;
+  background: rgb(var(--bg-rgb) / 0.72);
+  border-radius: var(--round);
 }
 .buttons {
   display: flex;
@@ -61,7 +61,7 @@
   }
   .copy p {
     margin-top: 16px;
-    font-size: 1rem;
+    font-size: var(--t-body);
   }
   .controls {
     top: auto;

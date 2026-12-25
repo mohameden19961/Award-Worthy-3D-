@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowDown, ChevronLeft, ChevronRight, Minus, Orbit, Plus } from 'lucide-react';
+import { ArrowDown, ChevronLeft, ChevronRight, Minus, Orbit, Plus, RotateCcwSquare, RotateCwSquare } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { CanvasScene } from '@/components/three/CanvasScene';
@@ -7,11 +7,13 @@ import { ButtonLink } from '@/components/ui/Button';
 import { TransitionLink } from '@/components/layout/PageTransition';
 import { MassType } from '@/components/ui/MassType';
 import { escapeVelocity, fallOneMetre, formatEscape, formatGravity, surfaceGravity, UNIVERSE, type CelestialObject, type ObjectId } from '@/data/universe';
+import { useAddress } from '@/hooks/useAddress';
 import { useHotkeys } from '@/hooks/useHotkeys';
-import { useIsCompact, useReducedMotion } from '@/hooks/useMediaQuery';
+import { useIsCompact, useMediaQuery, useReducedMotion } from '@/hooks/useMediaQuery';
 import { duration } from '@/lib/format';
 import { clamp } from '@/lib/math';
-import { UniverseScene, type UniverseHandle } from '@/scenes/UniverseScene';
+import { UniverseScene } from '@/scenes';
+import type { UniverseHandle } from '@/scenes/UniverseScene';
 import { asset } from '@/lib/asset';
 import { useApp } from '@/store/app';
 import styles from './Universe.module.css';
@@ -99,12 +101,14 @@ function ObjectPanel({ object }: { object: CelestialObject }) {
 export default function Universe() {
   const [params] = useSearchParams();
   const compact = useIsCompact();
+  const low = useMediaQuery('(max-height: 540px)');
   const webgl = useApp((s) => s.webgl);
   const scene = useRef<UniverseHandle>(null);
   const [selected, setSelected] = useState<ObjectId | null>(() => {
     const v = params.get('object');
     return isObject(v) ? v : null;
   });
+  useAddress({ object: selected ?? undefined });
   const index = UNIVERSE.findIndex((o) => o.id === selected);
   const object = index < 0 ? null : UNIVERSE[index];
   const step = (by: number) => setSelected(UNIVERSE[index < 0 ? (by > 0 ? 0 : UNIVERSE.length - 1) : (index + by + UNIVERSE.length) % UNIVERSE.length].id);
@@ -142,11 +146,12 @@ export default function Universe() {
             label={object ? `${object.name}, a ${object.kind.toLowerCase()}, seen up close.` : 'Nine celestial objects on one path, from the Moon to the Andromeda galaxy.'}
             poster={asset('renders/universe.webp')}
           >
-            <UniverseScene ref={scene} selected={selected} panel={compact ? 'below' : 'side'} onSelect={setSelected} />
+            <UniverseScene ref={scene} selected={selected} panel={compact && !low ? 'below' : 'side'} onSelect={setSelected} />
           </CanvasScene>
         </div>
 
-        <div className={styles.panel} data-open={Boolean(object)}>
+        {/* On small screens the panel scrolls, so the keyboard has to be able to reach it. */}
+        <div className={styles.panel} data-open={Boolean(object)} {...(compact && object && { tabIndex: 0, role: 'region', 'aria-label': `About ${object.name}` })}>
           <AnimatePresence mode="wait" initial={false}>
             {object ? (
               <ObjectPanel key={object.id} object={object} />
@@ -183,8 +188,14 @@ export default function Universe() {
 
         {webgl && (
           <div className={styles.tools}>
-            <button type="button" onClick={() => setSelected(null)} disabled={!object} aria-label="See all nine objects" title="See all nine">
+            <button type="button" onClick={() => setSelected(null)} aria-disabled={!object || undefined} aria-label="See all nine objects" title="See all nine">
               <Orbit size={18} />
+            </button>
+            <button type="button" onClick={() => scene.current?.turn(-Math.PI / 8)} aria-label="Turn left" title="Turn left">
+              <RotateCwSquare size={18} />
+            </button>
+            <button type="button" onClick={() => scene.current?.turn(Math.PI / 8)} aria-label="Turn right" title="Turn right">
+              <RotateCcwSquare size={18} />
             </button>
             <button type="button" onClick={() => scene.current?.zoom(1.35)} aria-label="Zoom in">
               <Plus size={18} />

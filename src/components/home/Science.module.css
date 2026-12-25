@@ -55,7 +55,7 @@
 }
 .reading + p {
   max-width: 34rem;
-  font-size: 1.0625rem;
+  font-size: var(--t-read);
   color: var(--text-soft);
 }
 

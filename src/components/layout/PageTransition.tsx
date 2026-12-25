@@ -1,8 +1,9 @@
-import gsap from 'gsap';
+import { gsap } from 'gsap';
 import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -14,6 +15,7 @@ import { flushSync } from 'react-dom';
 import { useHref, useLocation, useNavigate } from 'react-router';
 import { matchRoute } from '@/routes';
 import styles from './PageTransition.module.css';
+import { lessMotion } from '@/hooks/useMediaQuery';
 
 interface TransitionApi {
   go: (to: string) => void;
@@ -23,6 +25,41 @@ const TransitionContext = createContext<TransitionApi>({ go: () => {} });
 export const useTransitionNavigate = () => useContext(TransitionContext).go;
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+const pathOf = (to: string | null) => (to ?? '').split(/[?#]/)[0];
+
+type Shape = SVGPathElement | null;
+
+/** Draws the sheet with its lower edge at `y`, sagging by `sag`, in per cent of the window. */
+function drawSheet(sheet: Shape, hem: Shape, y: number, sag: number, entering: boolean) {
+  const curve = `${y} Q 50 ${y + sag * 2} 0 ${y}`;
+  sheet?.setAttribute('d', entering ? `M 0 -30 H 100 V ${curve} Z` : `M 0 130 H 100 V ${curve} Z`);
+  hem?.setAttribute('d', `M 100 ${curve}`);
+}
+
+/** The sheet falls over the page. */
+async function cover(el: HTMLElement, sheet: Shape, hem: Shape) {
+  const state = { y: -6, sag: 0 };
+  const label = el.querySelector('[data-curtain-label]');
+  el.style.visibility = 'visible';
+  drawSheet(sheet, hem, state.y, state.sag, true);
+  await gsap
+    .timeline({ onUpdate: () => drawSheet(sheet, hem, state.y, state.sag, true) })
+    .to(state, { y: 118, duration: 0.62, ease: 'power2.in' })
+    .to(state, { sag: 11, duration: 0.34, ease: 'sine.out' }, 0)
+    .to(state, { sag: 0, duration: 0.28, ease: 'sine.in' }, 0.34)
+    .fromTo(label, { yPercent: -130 }, { yPercent: 0, duration: 0.5, ease: 'power3.out' }, 0.4);
+}
+
+/** It keeps falling, out of the bottom. */
+async function reveal(el: HTMLElement, sheet: Shape, hem: Shape) {
+  const state = { y: -22, sag: 0 };
+  await gsap
+    .timeline({ onUpdate: () => drawSheet(sheet, hem, state.y, state.sag, false) })
+    .to(el.querySelector('[data-curtain-label]'), { yPercent: 130, duration: 0.42, ease: 'power2.in' }, 0)
+    .to(state, { y: 124, duration: 0.7, ease: 'power2.in' }, 0.1)
+    .to(state, { sag: 10, duration: 0.4, ease: 'sine.out' }, 0.1)
+    .to(state, { sag: 2, duration: 0.3, ease: 'sine.in' }, 0.5);
+}
 
 /**
  * The curtain is a heavy sheet. It drops in from the top, covers the old page while
@@ -36,75 +73,68 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   const sheet = useRef<SVGPathElement>(null);
   const hem = useRef<SVGPathElement>(null);
+  const here = useRef(pathname);
+  useEffect(() => {
+    here.current = pathname;
+  }, [pathname]);
+  /** Where the visitor wants to be. A click during a transition replaces it, so the last one wins. */
+  const wanted = useRef<string | null>(null);
   const busy = useRef(false);
 
-  const go = useCallback(
-    async (to: string) => {
-      const target = to.split(/[?#]/)[0] || pathname;
-      const hash = to.split('#')[1];
-      const route = matchRoute(target);
-      if (target === pathname) {
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const behavior = reduced ? 'instant' : 'smooth';
-        flushSync(() => navigate(to));
-        if (hash) document.getElementById(hash)?.scrollIntoView({ behavior });
-        else if (!to.includes('?')) window.scrollTo({ top: 0, behavior });
-        return;
-      }
-      if (busy.current) return;
-      busy.current = true;
+  const run = useCallback(async () => {
+    if (busy.current) return;
+    busy.current = true;
+    const el = root.current;
+    try {
+      while (wanted.current !== null) {
+        const animate = el !== null && !lessMotion();
+        setName(matchRoute(pathOf(wanted.current)).curtain);
+        if (animate) await cover(el, sheet.current, hem.current);
 
-      const arrive = () => {
-        flushSync(() => navigate(to));
+        // Keep loading until the destination stops changing.
+        let to: string;
+        do {
+          to = wanted.current;
+          const route = matchRoute(pathOf(to));
+          setName(route.curtain);
+          // A page that fails to load still becomes the page, so its error screen can explain.
+          await route.load().catch(() => undefined);
+        } while (wanted.current !== to);
+        wanted.current = null;
+
+        // Changing one's mind back to the page underneath should not add to the history.
+        flushSync(() => navigate(to, { replace: pathOf(to) === here.current }));
+        const hash = to.split('#')[1];
         window.scrollTo({ top: 0, behavior: 'instant' });
         if (hash) document.getElementById(hash)?.scrollIntoView({ behavior: 'instant' });
-      };
-      const loaded = route.load().catch(() => undefined);
-      const el = root.current;
+        if (animate) {
+          await nextFrame();
+          await nextFrame();
+          await reveal(el, sheet.current, hem.current);
+        }
+      }
+    } finally {
+      busy.current = false;
+      wanted.current = null;
+      if (el) el.style.visibility = 'hidden';
+    }
+  }, [navigate]);
 
-      if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        await loaded;
-        arrive();
-        busy.current = false;
+  const go = useCallback(
+    (to: string) => {
+      const target = pathOf(to) || here.current;
+      if (busy.current || target !== here.current) {
+        wanted.current = to;
+        void run();
         return;
       }
-
-      const state = { y: -6, sag: 0 };
-      const draw = (entering: boolean) => {
-        const { y, sag } = state;
-        const curve = `${y} Q 50 ${y + sag * 2} 0 ${y}`;
-        sheet.current?.setAttribute('d', entering ? `M 0 -30 H 100 V ${curve} Z` : `M 0 130 H 100 V ${curve} Z`);
-        hem.current?.setAttribute('d', `M 100 ${curve}`);
-      };
-
-      setName(route.curtain);
-      el.style.visibility = 'visible';
-      draw(true);
-      const label = el.querySelector('[data-curtain-label]');
-      await gsap
-        .timeline({ onUpdate: () => draw(true) })
-        .to(state, { y: 118, duration: 0.62, ease: 'power2.in' })
-        .to(state, { sag: 11, duration: 0.34, ease: 'sine.out' }, 0)
-        .to(state, { sag: 0, duration: 0.28, ease: 'sine.in' }, 0.34)
-        .fromTo(label, { yPercent: -130 }, { yPercent: 0, duration: 0.5, ease: 'power3.out' }, 0.4);
-
-      await loaded;
-      arrive();
-      await nextFrame();
-      await nextFrame();
-
-      state.y = -22;
-      state.sag = 0;
-      await gsap
-        .timeline({ onUpdate: () => draw(false) })
-        .to(label, { yPercent: 130, duration: 0.42, ease: 'power2.in' }, 0)
-        .to(state, { y: 124, duration: 0.7, ease: 'power2.in' }, 0.1)
-        .to(state, { sag: 10, duration: 0.4, ease: 'sine.out' }, 0.1)
-        .to(state, { sag: 2, duration: 0.3, ease: 'sine.in' }, 0.5);
-      el.style.visibility = 'hidden';
-      busy.current = false;
+      const hash = to.split('#')[1];
+      const behavior = lessMotion() ? 'instant' : 'smooth';
+      flushSync(() => navigate(to));
+      if (hash) document.getElementById(hash)?.scrollIntoView({ behavior });
+      else if (!to.includes('?')) window.scrollTo({ top: 0, behavior });
     },
-    [navigate, pathname],
+    [navigate, run],
   );
 
   const api = useMemo(() => ({ go }), [go]);
@@ -131,7 +161,7 @@ type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & { to: s
 export function TransitionLink({ to, onClick, onPointerEnter, onFocus, children, ...rest }: LinkProps) {
   const href = useHref(to);
   const go = useTransitionNavigate();
-  const preload = () => void matchRoute(to.split(/[?#]/)[0]).load().catch(() => undefined);
+  const preload = () => void matchRoute(pathOf(to)).load().catch(() => undefined);
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(event);

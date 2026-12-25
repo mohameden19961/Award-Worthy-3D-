@@ -5,7 +5,7 @@
   overflow: visible;
 }
 .figure text {
-  font-size: 15px;
+  font-size: var(--t-ui);
   fill: var(--muted);
 }
 .grid {
@@ -20,7 +20,7 @@
   fill: var(--viz-potential);
   stroke: var(--bg);
   stroke-width: 2;
-  transition: r 0.2s, fill 0.2s;
+  transition: r var(--quick), fill var(--quick);
 }
 .dot {
   cursor: default;
@@ -28,7 +28,7 @@
 }
 .figure .name {
   fill: var(--text-soft);
-  transition: fill 0.2s;
+  transition: fill var(--quick);
 }
 .dot[data-active='true'] .mark {
   r: 10px;
@@ -39,7 +39,8 @@
   font-weight: 650;
 }
 .dot:focus-visible .mark {
-  stroke: var(--text);
+  stroke: var(--secondary);
+  stroke-width: 5;
 }
 .figure figcaption {
   margin-top: 20px;

@@ -2,16 +2,19 @@ import { ArrowUp, ArrowUpRight } from 'lucide-react';
 import { useRef } from 'react';
 import { MassType, ramp } from '@/components/ui/MassType';
 import { EXPERIMENT_NAV, LAB_NAV, PRIMARY_NAV, SOCIAL_LINKS } from '@/data/navigation';
+import { useApp } from '@/store/app';
 import styles from './Footer.module.css';
 import { TransitionLink } from './PageTransition';
+import { lessMotion } from '@/hooks/useMediaQuery';
 
 const profile = ramp(-0.75, 0.75);
 
 export function Footer() {
+  const menuOpen = useApp((s) => s.menuOpen);
   const launch = useRef<HTMLSpanElement>(null);
 
   const toTop = () => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = lessMotion();
     if (!reduced) {
       launch.current?.animate(
         [{ transform: 'none' }, { transform: 'translateY(5px)', offset: 0.2 }, { transform: 'translateY(-120px)', opacity: 0, offset: 0.7 }, { transform: 'translateY(30px)', opacity: 0, offset: 0.71 }, { transform: 'none', opacity: 1 }],
@@ -23,7 +26,7 @@ export function Footer() {
   };
 
   return (
-    <footer className={styles.footer}>
+    <footer className={styles.footer} inert={menuOpen}>
       <div className="wrap">
         <div className={styles.top}>
           <p className={styles.tagline}>Explore the laws of another dimension.</p>

@@ -8,7 +8,8 @@ import { Toggle } from '@/components/ui/Toggle';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { asset } from '@/lib/asset';
 import { EMPTY_DRAFT, LIMITS, simulateSend, validate, type Draft, type Field } from '@/lib/contact';
-import { PlumbScene, type PlumbHandle } from '@/scenes/PlumbScene';
+import { PlumbScene } from '@/scenes';
+import type { PlumbHandle } from '@/scenes/PlumbScene';
 import styles from './Contact.module.css';
 
 type Status = { phase: 'writing' } | { phase: 'sending' } | { phase: 'done' } | { phase: 'failed'; reason: string };

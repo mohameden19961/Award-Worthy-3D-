@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bounceHeights, collide1D } from '@/physics/collisions';
-import { dragForce, gravityAcceleration, mutualGravity, radiusForMass, terminalVelocity } from '@/physics/forces';
+import { addMutualGravity, dragForce, gravityAcceleration, radiusForMass, terminalVelocity } from '@/physics/forces';
 import { circularSpeed, escapeSpeed, orbitFromState, sampleOrbit, trueAnomaly } from '@/physics/kepler';
 import { buildSystem, describeOrbit, launchState, STAR_MU, withSpeed } from '@/physics/orbitSystem';
 import { length, vec } from '@/physics/vec';
@@ -17,8 +17,12 @@ describe('forces', () => {
     expect(length(gravityAcceleration(vec(), vec(), 5, 0.6))).toBe(0);
   });
   it('obeys the third law: internal forces cancel', () => {
-    const forces = mutualGravity([{ position: vec(0, 1, 2), mass: 3 }, { position: vec(4, -1, 0), mass: 9 }, { position: vec(-2, 5, 1), mass: 0.5 }], 6, 0.6);
-    for (const axis of ['x', 'y', 'z'] as const) expect(forces.reduce((s, f) => s + f[axis], 0)).toBeCloseTo(0, 12);
+    // Different sizes on purpose: the softening of a pair must not depend on which side you ask.
+    const bodies = [{ position: vec(0, 1, 2), mass: 3, size: 0.2 }, { position: vec(0.4, 1, 2), mass: 9, size: 1 }, { position: vec(-2, 5, 1), mass: 0.5, size: 0.4 }];
+    const pull = bodies.map(() => vec());
+    addMutualGravity(bodies, 6, pull);
+    expect(length(pull[0])).toBeGreaterThan(1);
+    for (const axis of ['x', 'y', 'z'] as const) expect(pull.reduce((s, a, i) => s + a[axis] * bodies[i].mass, 0)).toBeCloseTo(0, 12);
   });
   it('has drag equal to weight at terminal velocity', () => {
     const r = radiusForMass(5, 5.1);

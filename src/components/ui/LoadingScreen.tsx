@@ -94,3 +94,12 @@ export function LoadingScreen({ tasks, note }: Props) {
     </AnimatePresence>
   );
 }
+
+/** Stands in for a page whose files are on the way. Quick loads never show it. */
+export function PageLoading() {
+  return (
+    <div className={styles.page}>
+      <p role="status">Loading</p>
+    </div>
+  );
+}

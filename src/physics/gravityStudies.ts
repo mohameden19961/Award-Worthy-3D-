@@ -20,6 +20,8 @@ export const sphereRadius = (mass: number) => radiusForMass(mass, SPHERE_DENSITY
 export const MASS_MIN = 0.5;
 export const MASS_MAX = 24;
 export const VOID_SOFTENING = 0.6;
+/** Most spheres the lab holds, on every device. A step with this many takes well under a tenth of a millisecond. */
+export const MAX_SPHERES = 28;
 
 export const STUDY_WORLD: Record<StudyId, EnvironmentId | null> = { free: null, drop: null, cluster: 'void', binary: 'void' };
 

@@ -30,22 +30,39 @@ export function terminalVelocity(mass: number, radius: number, gravity: number, 
   return Math.sqrt((2 * mass * gravity) / (airDensity * SPHERE_DRAG * Math.PI * radius * radius));
 }
 
-/** Pairwise attraction for a small cluster. Returns one force per body, summing to zero. */
-export function mutualGravity(bodies: ReadonlyArray<{ position: Vec3; mass: number }>, G: number, softening: number): Vec3[] {
-  const forces = bodies.map(() => vec());
+/** Something that attracts. `size` is the radius within which its pull is softened. */
+export interface Attractor {
+  position: Vec3;
+  mass: number;
+  size: number;
+}
+
+/**
+ * Every body pulls on every other: a_i = Σ G m_j d / (d² + s²)^³⁄₂, added to `out`.
+ *
+ * Both bodies of a pair use the same softening, s² = size_i² + size_j². With a different one
+ * for each, the two forces would not be equal and opposite and momentum would leak away.
+ */
+export function addMutualGravity(bodies: readonly Attractor[], G: number, out: Vec3[]): void {
   for (let i = 0; i < bodies.length; i++) {
+    const a = bodies[i];
     for (let j = i + 1; j < bodies.length; j++) {
-      const a = gravityAcceleration(bodies[i].position, bodies[j].position, G, softening);
-      const k = bodies[i].mass * bodies[j].mass;
-      forces[i].x += a.x * k;
-      forces[i].y += a.y * k;
-      forces[i].z += a.z * k;
-      forces[j].x -= a.x * k;
-      forces[j].y -= a.y * k;
-      forces[j].z -= a.z * k;
+      const b = bodies[j];
+      const dx = b.position.x - a.position.x;
+      const dy = b.position.y - a.position.y;
+      const dz = b.position.z - a.position.z;
+      const d2 = dx * dx + dy * dy + dz * dz + a.size * a.size + b.size * b.size;
+      const k = G / (d2 * Math.sqrt(d2));
+      const onA = k * b.mass;
+      const onB = k * a.mass;
+      out[i].x += dx * onA;
+      out[i].y += dy * onA;
+      out[i].z += dz * onA;
+      out[j].x -= dx * onB;
+      out[j].y -= dy * onB;
+      out[j].z -= dz * onB;
     }
   }
-  return forces;
 }
 
 /** Radius of a sphere of given mass at constant density. */

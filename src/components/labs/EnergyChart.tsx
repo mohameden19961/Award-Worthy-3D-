@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { Scrub } from '@/components/ui/Scrub';
 import { useLoop } from '@/hooks/useLoop';
 import { fixed } from '@/lib/format';
-import { damp } from '@/lib/math';
+import { clamp, damp } from '@/lib/math';
 import { useCollisionTelemetry, type EnergySample } from '@/store/telemetry';
 import styles from './EnergyChart.module.css';
 
@@ -18,10 +19,11 @@ const niceCeiling = (v: number) => {
   return ([1, 2, 5, 10].find((m) => m * power >= v) ?? 10) * power;
 };
 
-/** The last eight seconds of the experiment's energy, stacked, with a readout on hover. */
+/** The last eight seconds of the experiment's energy, stacked, with a readout for any moment in it. */
 export function EnergyChart() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const history = useRef<EnergySample[]>([]);
+  /** The inspected moment, as a share of the window. Null follows the present. */
   const hover = useRef<number | null>(null);
   const scale = useRef(50);
   const colors = useRef<string[]>([]);
@@ -110,7 +112,7 @@ export function EnergyChart() {
     ctx.fillText(`${top.toLocaleString('en')} J`, 0, 10);
 
     if (hover.current !== null && list.length) {
-      const t = end - WINDOW + (hover.current / w) * WINDOW;
+      const t = end - WINDOW + hover.current * WINDOW;
       const near = list.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a));
       const px = Math.round(x(near.t)) + 0.5;
       ctx.strokeStyle = '#f4f4f8';
@@ -123,11 +125,12 @@ export function EnergyChart() {
     }
   });
 
-  const point = (clientX: number | null) => {
-    hover.current = clientX === null ? null : clientX - canvas.current!.getBoundingClientRect().left;
-    setInspecting(clientX !== null);
+  const inspect = (share: number | null) => {
+    hover.current = share;
+    setInspecting(share !== null);
   };
   const total = shown.kinetic + shown.potential + shown.heat;
+  const reading = `Motion ${fixed(shown.kinetic, 0)}, height ${fixed(shown.potential, 0)}, heat and sound ${fixed(shown.heat, 0)} joules.`;
 
   return (
     <figure className={styles.chart}>
@@ -135,13 +138,27 @@ export function EnergyChart() {
         Where the energy is
         <span>{inspecting ? `at ${shown.t.toFixed(1)} s` : `${fixed(total, 0)} J in all`}</span>
       </figcaption>
-      <canvas
-        ref={canvas}
-        role="img"
-        aria-label={`Stacked chart of the last ${WINDOW} seconds. Motion ${fixed(shown.kinetic, 0)}, height ${fixed(shown.potential, 0)}, heat and sound ${fixed(shown.heat, 0)} joules.`}
-        onPointerMove={(e) => point(e.clientX)}
-        onPointerLeave={() => point(null)}
-      />
+      <div className={styles.plot}>
+        <canvas ref={canvas} role="img" aria-label={`Stacked chart of the last ${WINDOW} seconds. ${reading}`} />
+        <Scrub
+          aria-label="Look back along the chart"
+          aria-valuetext={`${inspecting ? `At ${shown.t.toFixed(1)} seconds` : 'Now'}. ${reading}`}
+          min={0}
+          max={1}
+          step={1 / (WINDOW * 5)}
+          defaultValue={1}
+          onChange={(e) => inspect(e.target.value === '1' ? null : Number(e.target.value))}
+          onPointerMove={(e) => inspect(clamp(e.nativeEvent.offsetX / e.currentTarget.clientWidth, 0, 1))}
+          onPointerLeave={(e) => {
+            e.currentTarget.value = '1';
+            inspect(null);
+          }}
+          onBlur={(e) => {
+            e.currentTarget.value = '1';
+            inspect(null);
+          }}
+        />
+      </div>
       <dl>
         {[...SERIES].reverse().map((s) => (
           <div key={s.key}>

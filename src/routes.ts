@@ -1,40 +1,49 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
+import { LOST, PAGES, type PageInfo, type PagePath } from '@/data/site';
+import { preloadScene } from '@/scenes';
 
-interface RouteEntry {
-  path: string;
-  title: string;
-  /** Short name shown on the transition curtain. */
-  curtain: string;
-  load: () => Promise<{ default: ComponentType }>;
-  /** The first screen needs the physics engine, so the loader waits for it. */
-  physics: boolean;
+type Load = () => Promise<{ default: ComponentType }>;
+
+export interface RouteEntry extends PageInfo {
+  load: Load;
   Component: LazyExoticComponent<ComponentType>;
 }
 
-const route = (path: string, title: string, curtain: string, load: RouteEntry['load'], physics = false): RouteEntry => ({
-  path,
-  title,
-  curtain,
-  load,
-  physics,
-  Component: lazy(load),
-});
+type Page = Promise<{ default: ComponentType }>;
+
+/** The scene is the page: showing one without the other would be an empty room. */
+const together = async (page: Page, scene: Promise<unknown>) => {
+  await scene;
+  return page;
+};
+/** The page can be read first. Its scene is fetched meanwhile and fades in when it arrives. */
+const ahead = (page: Page, scene: Promise<unknown>) => {
+  // If it fails, the canvas asks again and reports the problem where the scene should be.
+  scene.catch(() => undefined);
+  return page;
+};
 
 /** Every page is its own chunk. `load` doubles as the preloader for links. */
-export const ROUTES: RouteEntry[] = [
-  route('/', 'GRAVITY LAB. Explore the laws of another dimension', 'Gravity Lab', () => import('@/pages/Home'), true),
-  route('/experiments', 'Experiments', 'Experiments', () => import('@/pages/Experiments')),
-  route('/experiments/gravity', 'Gravity Field', 'Gravity Field', () => import('@/pages/Gravity'), true),
-  route('/experiments/collision', 'Collision Theory', 'Collision Theory', () => import('@/pages/Collision'), true),
-  route('/experiments/orbits', 'Orbital Mechanics', 'Orbital Mechanics', () => import('@/pages/Orbits'), true),
-  route('/universe', 'Universe', 'Universe', () => import('@/pages/Universe')),
-  route('/about', 'About', 'About', () => import('@/pages/About')),
-  route('/contact', 'Contact', 'Contact', () => import('@/pages/Contact'), true),
-];
+const LOADERS: Record<PagePath, Load> = {
+  '/': () => ahead(import('@/pages/Home'), preloadScene.hero()),
+  '/experiments': () => import('@/pages/Experiments'),
+  '/experiments/gravity': () => together(import('@/pages/Gravity'), preloadScene.gravity()),
+  '/experiments/collision': () => together(import('@/pages/Collision'), preloadScene.collision()),
+  '/experiments/orbits': () => together(import('@/pages/Orbits'), preloadScene.orbits()),
+  '/universe': () => together(import('@/pages/Universe'), preloadScene.universe()),
+  '/about': () => import('@/pages/About'),
+  '/contact': () => ahead(import('@/pages/Contact'), preloadScene.plumb()),
+};
 
-export const NOT_FOUND = route('*', 'Page not found', 'Lost', () => import('@/pages/NotFound'));
+const entry = (page: PageInfo, load: Load): RouteEntry => ({ ...page, load, Component: lazy(load) });
+
+export const ROUTES: RouteEntry[] = PAGES.map((page) => entry(page, LOADERS[page.path]));
+export const NOT_FOUND = entry(LOST, () => import('@/pages/NotFound'));
 
 export const matchRoute = (pathname: string) => {
   const clean = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   return ROUTES.find((r) => r.path === clean) ?? NOT_FOUND;
 };
+
+/** Whether a navigation item stands for the current page or one of its parents. */
+export const isActive = (to: string, pathname: string) => (to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`));

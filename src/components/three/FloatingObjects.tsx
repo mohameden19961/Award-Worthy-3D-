@@ -4,6 +4,7 @@ import { Color, type InstancedMesh, type Vector3 } from 'three';
 import { mulberry32 } from '@/lib/math';
 import { gravityAcceleration } from '@/physics/forces';
 import { circularSpeed } from '@/physics/kepler';
+import { useApp } from '@/store/app';
 import { add, cross, dot, length, normalize, scale, sub, vec } from '@/physics/vec';
 
 /** The pointer, modelled as a point mass in the scene. */
@@ -33,6 +34,7 @@ const COLORS = ['#e9ebf5', '#e9ebf5', '#8b7cff', '#5f55c9', '#49d9ff', '#5d6174'
 export function FloatingObjects({ count, mu, probe, shocks, inner = 3.4, outer = 6.6 }: Props) {
   const bodies = useRef<RapierRigidBody[]>(null);
   const mesh = useRef<InstancedMesh>(null);
+  const detail = useApp((s) => s.budget.sphere);
 
   const { instances, colors } = useMemo(() => {
     const random = mulberry32(42);
@@ -101,7 +103,7 @@ export function FloatingObjects({ count, mu, probe, shocks, inner = 3.4, outer =
   return (
     <InstancedRigidBodies ref={bodies} instances={instances} colliders="ball" restitution={0.7} friction={0.2} angularDamping={0.2}>
       <instancedMesh ref={mesh} args={[undefined, undefined, count]} count={count} castShadow receiveShadow frustumCulled={false}>
-        <sphereGeometry args={[1, 40, 28]} />
+        <sphereGeometry args={[1, ...detail]} />
         <meshPhysicalMaterial metalness={0.95} roughness={0.22} clearcoat={0.6} clearcoatRoughness={0.2} />
       </instancedMesh>
     </InstancedRigidBodies>

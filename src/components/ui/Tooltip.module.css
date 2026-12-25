@@ -9,7 +9,7 @@
   height: 24px;
   border-radius: 50%;
   color: var(--muted);
-  transition: color 0.2s;
+  transition: color var(--quick);
 }
 .trigger:hover {
   color: var(--text);
@@ -22,7 +22,7 @@
   max-width: 240px;
   padding: 10px 14px;
   background: var(--text);
-  color: #20222c;
+  color: var(--bg);
   font-size: var(--t-small);
   font-weight: 450;
   line-height: 1.4;

@@ -8,7 +8,7 @@ import { PhysicsWorld } from '@/components/three/PhysicsWorld';
 import { Stars } from '@/components/three/Stars';
 import { Studio } from '@/components/three/Studio';
 import { TidalSphere, type TidalSphereHandle } from '@/components/three/TidalSphere';
-import { useReducedMotion } from '@/hooks/useMediaQuery';
+import { useReducedMotion, useAmbient } from '@/hooks/useMediaQuery';
 import { clamp, damp } from '@/lib/math';
 import { useApp } from '@/store/app';
 
@@ -46,6 +46,7 @@ export function HeroScene() {
   const viewport = useThree((s) => s.viewport);
   const reduced = useReducedMotion();
   const particles = useApp((s) => s.budget.particles);
+  const shadowMap = useApp((s) => Math.min(1024, s.budget.shadowMap));
   const sphere = useRef<TidalSphereHandle>(null);
   const world = useRef<Group>(null);
   const light = useRef<PointLight>(null);
@@ -99,9 +100,10 @@ export function HeroScene() {
     };
   }, [camera, gl, input]);
 
+  const ambient = useAmbient();
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05);
-    const t = clock.elapsedTime;
+    const t = clock.elapsedTime * ambient;
     const p = probe.current;
 
     if (input.present) {
@@ -155,11 +157,12 @@ export function HeroScene() {
       <fog attach="fog" args={['#08090d', 11, 24]} />
       <ambientLight intensity={0.15} color="#9fa6ff" />
       <directionalLight
+        key={shadowMap}
         position={[-5, 7, 5]}
         intensity={2.4}
         color="#e6e8ff"
         castShadow
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={[shadowMap, shadowMap]}
         shadow-bias={-0.0006}
         shadow-normalBias={0.04}
       >
@@ -169,7 +172,7 @@ export function HeroScene() {
       <Studio intensity={0.85} />
 
       <group ref={world}>
-        <PhysicsWorld gravity={[0, 0, 0]} hz={60}>
+        <PhysicsWorld gravity={[0, 0, 0]} hz={60} paused={ambient === 0}>
           <RigidBody type="fixed" colliders={false}>
             <BallCollider args={[RADIUS]} restitution={0.8} />
           </RigidBody>

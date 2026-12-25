@@ -32,7 +32,7 @@
   font-size: var(--t-small);
   color: var(--text-soft);
   text-align: left;
-  transition: background-color 0.2s, color 0.2s;
+  transition: background-color var(--quick), color var(--quick);
 }
 .bodies button:hover {
   color: var(--text);
@@ -48,7 +48,7 @@
 }
 .bodies small {
   margin-left: auto;
-  font-size: 0.8125rem;
+  font-size: var(--t-small);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -65,5 +65,10 @@ dl.readings {
 @media (max-width: 1023px) {
   .current {
     display: none;
+  }
+}
+@media (max-height: 540px) and (max-width: 1023px) {
+  dl.readings {
+    gap: 4px 20px;
   }
 }

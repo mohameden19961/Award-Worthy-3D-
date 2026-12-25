@@ -1,0 +1,71 @@
+# Phase 2 changelog
+
+Changes made after the [technical audit](PHASE_2_AUDIT.md), stage by stage. Finding numbers such as `A1` refer to it.
+
+## Stage 2. Architecture and reliability
+
+- **Navigation follows the last click (`A1`).** A destination chosen during a page change replaces the previous one. The state of a transition is always cleared, even after an error.
+- **Stale tabs repair themselves (`A2`).** When a page file is missing after a new release, the page reloads once. A record in session storage prevents a loop. Errors are logged with their component stack.
+- **Simulation errors reach the error screen.** An exception in the frame loop used to repeat on every frame with no message. It now shows "The simulation stopped" with a retry button.
+- **Experiments live in the address (`A3`).** World, study, set-up, orbital speed and selected object survive a refresh and can be shared. Defaults are left out, and entries are replaced so Back still leaves the page.
+- **Nothing gets lost in the gravity lab (`P2`, `P5`).** A sphere that leaves the arena, or whose state stops being a number, is put back above the platform and a message says so. Repeated pushes stop at 22 m/s, the limit that throwing by hand already had.
+- **Hidden parts are really hidden (`X2`, `X5`).** The page is inert behind the loading screen and behind the mobile menu.
+- **One table describes the pages.** `src/data/site.ts` feeds the router, document titles and, later, the static HTML heads. The circular import between header and menu is gone (`A4`).
+- **Linting (`A5`).** `npm run lint` runs Oxlint with the React hooks, accessibility and import-cycle rules. Rules written for the React Compiler are off, because Three.js objects are mutable by design and the project does not use that compiler.
+- **Tests:** 44 to 70. New ones cover transitions, error recovery, addresses, notices and the simulation guard.
+
+## Stage 3. Rendering and physics
+
+Rendering:
+
+- **Hidden scenes no longer draw (`R1`).** A section that only shared an edge with the window counted as visible. On the home page this rendered a second scene behind the first one, on every frame.
+- **Light trails cost what they show (`R2`).** Only live exposures are kept and drawn. They fade in the shader, so data is sent when a flash happens and not on every frame. They now live in simulated time: they lengthen in slow motion and hold still when the lab is paused.
+- **One draw call for all spheres** in the gravity lab. Picking uses an exact ray and sphere test instead of a search through triangles.
+- **Four quality tiers (`R3`):** Ultra, High, Medium and Low, chosen from the device and then corrected by measured frame times, in both directions. A tier that proved too slow is never tried again. The rules are in `src/lib/governor.ts`, with tests.
+- **Shadows follow the tier (`R6`),** and so does the detail of every sphere.
+- **Shapes and finishes are shared (`R8`)** in the collision lab, one copy on the graphics card for each.
+- **Buffers are sent only after a change (`R7`):** trails, impact rings and marble colours.
+- **Pages no longer wait for 3D.** Three.js, the scenes and the physics engine load behind the text of the home and contact pages. The laboratories still wait, because there the scene is the page.
+- **The physics engine is a `.wasm` file (`R5`)** that compiles while it downloads, instead of base64 text inside JavaScript. `scripts/rapier-wasm.ts` does this at build time and stops the build if the bytes ever differ from the package's embedded copy.
+
+Physics:
+
+- **Motion is drawn between steps (`R4`).** Every body is interpolated between its last two states, with position and rotation. Slow motion no longer stutters, and displays above 60 Hz get a new picture on every frame.
+- **Same physics on every device.** All laboratories run 240 steps a second at every quality setting. A step with 28 spheres takes about 0.06 ms, so there was no reason to lower it.
+- **A slow device runs in slow motion** instead of falling further and further behind: stepping may use at most 10 ms of a frame.
+- **Orbits keep their energy (`P4`).** Velocity is stored half a step behind position, as the leapfrog method requires, and corrected whenever it is read.
+- **Newton's third law holds at any distance (`P1`).** Both bodies of a pair now use the same softening.
+- **No more "Infinity" (`P3`).** With the star's gravity at zero, paths are straight lines and say so. A probe let go at rest falls straight in instead of "Escaping", and so does a fast one aimed at the star.
+- **One engine start.** Two scenes starting at once could have initialised the engine twice.
+- **Fewer objects in the loop (`R9`).** Force calculations reuse their storage, and the energy meter reads each state once instead of twice.
+- **Tests:** 70 to 118. New ones run the real engine at the limits of the controls: the lightest and heaviest spheres thrown at full speed under 30 m/s², a mass ratio of 48, orbits up to eccentricity 0.82 over ten laps, and paths without a conic section.
+
+One existing test changed: the check that internal forces cancel now calls the new function and compares bodies of different sizes, which the old formula would have failed.
+
+## Stage 4. Interface and design system
+
+- **Settings (`R3`, `X1`).** A panel in the header holds picture quality (Auto, Low, Medium, High, Ultra), impact sounds and single-key shortcuts. It reports the tier in use and the measured frame rate, and says so when no graphics chip is available. Choices stay on the device.
+- **Tokens (`U1`).** Interface text sizes, radii, outlines, durations, veils and the "steel" of draggable handles are now tokens, used in 34 stylesheets. Display sizes fitted to their words stay as they are. Pictures of nine pages at two widths, before and after, differ only where near-identical text sizes were merged.
+- **States on the scene (`U2`).** Paused and slow motion are shown on the scene itself. An empty gravity lab says so and offers to bring the spheres back.
+- **Undo.** Removing a sphere or probe can be undone with a button or <kbd>U</kbd>. It returns where it was, with the speed it had.
+- **Losses are explained.** When planets or probes hit the star or leave, a message names them. Several at once share one message.
+- **Sliders answer the keyboard at a useful pace.** An arrow key moves a hundredth of the range. The gravity slider needed 3,000 presses from end to end and now needs 100. Shift gives the fine step back.
+- **Shortcuts survive a click on a slider.** After any slider or option had been used, no shortcut worked until something else was clicked. A focused control now keeps only the keys it uses itself.
+- **Buttons keep the keyboard's place.** Buttons that become unavailable after use stay focusable, so focus no longer drops to the top of the page.
+- **Focus rings follow the shape** they surround, everywhere.
+- **On phones and tablets,** a link no longer shows through the open instrument panel, and messages appear above it.
+
+## Stage 5. Accessibility
+
+Automated tools had found one rule to fix. Checking by hand and by measurement found more.
+
+- **Everything a drag or pinch does has a button.** Turn and zoom the camera in all three labs and in the universe, push the picked sphere in four directions, launch a probe at the chosen speed. Before, pinching was the only way to zoom on a phone.
+- **Labs report what happens (`X4`):** landing times of a finished drop test, the outcome of a launch once everything rests, which body was picked, which bodies were lost.
+- **Look back in the energy chart and change the previews from the keyboard (`X6`).** Both are real sliders under the picture, so touch and screen readers get them too.
+- **Slider marks are 24 px high (`X3`).**
+- **Less motion.** A switch in Settings, beside the system preference. It also stills what moves by itself: the hero's orbiting objects, the previews, spinning planets and twinkling stars.
+- **Contrast on 3D scenes, measured from pixels.** Labels in the labs had 2.8:1 against the blue sky and planet names 2:1 in front of the Sun. They now pass 4.5:1 in every view measured.
+- **High-contrast themes.** Slider handles, switches and selected options disappeared in forced colours. They are drawn with system colours now.
+- **Phones held sideways.** The labs and the universe were taller than the screen while the canvas took every swipe, so their controls could not be reached. The layout now fits.
+- **The scene no longer turns black behind the open panel on phones.** Chromium stopped showing the canvas once an opaque panel covered most of it. This was already so in Phase 1.
+- **Buttons in the instrument panel keep their height** instead of being squeezed when the panel is full.

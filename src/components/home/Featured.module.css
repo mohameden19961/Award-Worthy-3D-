@@ -32,7 +32,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(var(--bg), rgba(8, 9, 13, 0) 18%, rgba(8, 9, 13, 0) 78%, var(--bg));
+  background: linear-gradient(var(--bg), rgb(var(--bg-rgb) / 0) 18%, rgb(var(--bg-rgb) / 0) 78%, var(--bg));
   pointer-events: none;
 }
 
@@ -48,7 +48,7 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(90deg, rgba(8, 9, 13, 0.78), rgba(8, 9, 13, 0) 52%);
+  background: linear-gradient(90deg, rgb(var(--bg-rgb) / 0.78), rgb(var(--bg-rgb) / 0) 52%);
   pointer-events: none;
 }
 .gravityCopy {

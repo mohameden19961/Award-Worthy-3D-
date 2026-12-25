@@ -9,7 +9,7 @@
 }
 .svg text {
   font-family: var(--font-ui);
-  font-size: 15px;
+  font-size: var(--t-ui);
   fill: var(--text-soft);
 }
 .svg .mathText {
@@ -50,7 +50,7 @@
 }
 .caption p {
   flex: 1 1 220px;
-  font-size: 0.9375rem;
+  font-size: var(--t-ui);
   line-height: 1.45;
   color: var(--text-soft);
 }
