@@ -1,0 +1,76 @@
+/* One flat field of colour. After all that black, it lands. */
+.section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 40px;
+  min-height: 100svh;
+  margin-top: var(--s-6);
+  padding: clamp(32px, 6vh, 72px) var(--gutter) clamp(24px, 4vh, 48px);
+  overflow: hidden;
+  background: var(--primary);
+  color: #0c0b18;
+}
+.title {
+  font-size: min(18.5vw, 27vh);
+  line-height: 0.84;
+}
+.title [data-glyph] {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  will-change: transform;
+}
+.section[data-loose='true'] {
+  cursor: grabbing;
+}
+.foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+}
+.section .cta {
+  background: #0c0b18;
+  color: var(--text);
+}
+.section .cta:hover {
+  background: #1a1830;
+}
+.cta > span:first-child {
+  background: var(--primary) !important;
+  color: #0c0b18 !important;
+}
+.toys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+}
+.toys button {
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.3em;
+}
+.section :focus-visible {
+  outline-color: #0c0b18;
+}
+
+@media (max-width: 767px) {
+  .section {
+    justify-content: flex-end;
+    min-height: 92svh;
+  }
+  .title {
+    margin-block: auto;
+    font-size: 24vw;
+  }
+  .cta {
+    width: 100%;
+  }
+}

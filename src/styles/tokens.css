@@ -20,6 +20,11 @@
   /* Reserved for energy leaving a system as heat, and for errors. */
   --heat: #ffb27a;
   --danger: #ff8b94;
+  /* Chart fills. Stepped down from the accents so they pass lightness, contrast and
+     colour-blind separation on the dark surface. Violet = kinetic, cyan = potential, amber = heat. */
+  --viz-kinetic: #8b7cff;
+  --viz-potential: #16a3c7;
+  --viz-heat: #d9843f;
   --line: rgba(146, 149, 165, 0.2);
   --line-strong: rgba(146, 149, 165, 0.42);
 

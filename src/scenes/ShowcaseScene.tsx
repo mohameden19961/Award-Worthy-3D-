@@ -7,7 +7,7 @@ import {
   useBeforePhysicsStep,
   type RapierRigidBody,
 } from '@react-three/rapier';
-import { useEffect, useImperativeHandle, useMemo, useRef, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref, type RefObject } from 'react';
 import { MathUtils, PerspectiveCamera } from 'three';
 import { Effects } from '@/components/three/Effects';
 import { Hand, useHand } from '@/components/three/Hand';
@@ -28,11 +28,20 @@ const FOV = 24;
 const DISTANCE = 18;
 const DEPTH = 1.7;
 
-function Material({ specimen, transmission }: { specimen: Specimen; transmission: boolean }) {
+function Material({ specimen, transmission, radius }: { specimen: Specimen; transmission: boolean; radius: number }) {
   const { color, metalness, roughness, clearcoat = 0, glass } = specimen;
   if (glass) {
     return transmission ? (
-      <meshPhysicalMaterial color={color} metalness={0} roughness={roughness} transmission={1} thickness={1.4} ior={specimen.id === 'ice' ? 1.31 : 1.52} attenuationColor={color} attenuationDistance={3} clearcoat={1} specularIntensity={1} />
+      <meshPhysicalMaterial
+        color={color}
+        metalness={0}
+        roughness={roughness}
+        transmission={specimen.id === 'ice' ? 0.72 : 1}
+        thickness={radius * 1.6}
+        ior={specimen.id === 'ice' ? 1.31 : 1.5}
+        clearcoat={1}
+        envMapIntensity={1.5}
+      />
     ) : (
       <meshPhysicalMaterial color={color} metalness={0.1} roughness={roughness} transparent opacity={0.38} clearcoat={1} envMapIntensity={1.8} />
     );
@@ -77,7 +86,7 @@ function Ball({ specimen, radius, start, bodyRef }: { specimen: Specimen; radius
         onPointerOut={() => !hand.holding() && setCursor('look')}
       >
         <sphereGeometry args={[radius, segments, segments]} />
-        <Material specimen={specimen} transmission={tier === 'high'} />
+        <Material specimen={specimen} transmission={tier === 'high'} radius={radius} />
       </mesh>
     </RigidBody>
   );
@@ -87,7 +96,7 @@ function Ball({ specimen, radius, start, bodyRef }: { specimen: Specimen; radius
  * Scrolling accelerates the page, and the container with it. In the container's own
  * frame that is an inertial force, so the spheres slosh against the scroll.
  */
-function ScrollInertia({ bodies }: { bodies: React.RefObject<Array<RapierRigidBody | null>> }) {
+function ScrollInertia({ bodies }: { bodies: RefObject<Array<RapierRigidBody | null>> }) {
   const state = useRef({ y: 0, v: 0, a: 0, unitsPerPixel: 0.01 });
   const size = useThree((s) => s.size);
   useFrame((_, delta) => {
@@ -110,18 +119,65 @@ function ScrollInertia({ bodies }: { bodies: React.RefObject<Array<RapierRigidBo
   return null;
 }
 
+interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * Measures page elements marked `data-solid` and returns them as boxes in world units.
+ * The headline and the controls become furniture the spheres can land on.
+ */
+function useSolids(section: RefObject<HTMLElement | null>, halfH: number) {
+  const canvas = useThree((s) => s.gl.domElement);
+  const [boxes, setBoxes] = useState<Box[]>([]);
+  useEffect(() => {
+    const host = section.current;
+    if (!host) return;
+    const items = Array.from(host.querySelectorAll<HTMLElement>('[data-solid], [data-solid-lines] [data-line]'));
+    const measure = () => {
+      const frame = canvas.getBoundingClientRect();
+      const unit = (2 * halfH) / frame.height;
+      const next = items.map((el) => {
+        const r = el.getBoundingClientRect();
+        // Display lines carry empty space above and below the capitals. Trim to the ink.
+        const trim = el.hasAttribute('data-line') ? r.height * 0.12 : 0;
+        return {
+          x: (r.left + r.width / 2 - frame.left - frame.width / 2) * unit,
+          y: -(r.top + r.height / 2 - frame.top - frame.height / 2) * unit,
+          w: (r.width / 2) * unit,
+          h: (r.height / 2 - trim) * unit,
+        };
+      });
+      setBoxes((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
+    };
+    const observer = new ResizeObserver(measure);
+    items.forEach((el) => observer.observe(el));
+    observer.observe(canvas);
+    measure();
+    return () => observer.disconnect();
+  }, [canvas, halfH, section]);
+  return boxes;
+}
+
 interface Props {
   gravity: number;
+  /** Section whose `data-solid` elements the spheres collide with. */
+  section: RefObject<HTMLElement | null>;
   ref?: Ref<ShowcaseHandle>;
 }
 
-export function ShowcaseScene({ gravity, ref }: Props) {
+export function ShowcaseScene({ gravity, section, ref }: Props) {
   const camera = useThree((s) => s.camera);
   const { width, height } = useThree((s) => s.size);
   const aspect = width / height;
   const halfH = DISTANCE * Math.tan(MathUtils.degToRad(FOV / 2));
   const halfW = halfH * aspect;
-  const radius = clamp(halfW * 0.17, 0.52, 0.98);
+  const portrait = aspect < 0.9;
+  const radius = portrait ? halfW * 0.21 : clamp(halfW * 0.125, 0.5, 0.86);
+  const solids = useSolids(section, halfH);
   const bodies = useRef<Array<RapierRigidBody | null>>([]);
 
   useEffect(() => {
@@ -132,17 +188,21 @@ export function ShowcaseScene({ gravity, ref }: Props) {
 
   const starts = useMemo(() => {
     const random = mulberry32(11);
-    const columns = Math.max(2, Math.floor((halfW * 2) / (radius * 2.5)));
+    // Start below the copy on phones, to the right of it on wide screens.
+    const left = portrait ? -halfW : -halfW * 0.02;
+    const span = halfW - left;
+    const top = portrait ? halfH * 0.12 : halfH * 0.5;
+    const columns = Math.max(2, Math.floor(span / (radius * 2.2)));
     return SPECIMENS.map((_, i): [number, number, number] => {
       const col = i % columns;
       const row = Math.floor(i / columns);
       return [
-        (col - (Math.min(columns, SPECIMENS.length - row * columns) - 1) / 2) * radius * 2.4 + (random() - 0.5) * 0.3,
-        halfH * 0.35 + row * radius * 2.3 + random() * 0.6,
+        left + ((col + 0.5) / columns) * span + (random() - 0.5) * 0.12,
+        top - row * radius * 2.15,
         (random() - 0.5) * 0.6,
       ];
     });
-  }, [halfH, halfW, radius]);
+  }, [halfH, halfW, radius, portrait]);
 
   useImperativeHandle(
     ref,
@@ -184,7 +244,7 @@ export function ShowcaseScene({ gravity, ref }: Props) {
       {/* The back plate catches shadows, which is what tells you how high a sphere is. */}
       <mesh position={[0, 0, -DEPTH]} receiveShadow>
         <planeGeometry args={[halfW * 3, halfH * 3]} />
-        <meshStandardMaterial color="#1b1e2c" roughness={0.82} metalness={0.1} />
+        <meshStandardMaterial color="#1a1d2b" roughness={0.78} metalness={0.15} />
       </mesh>
 
       <PhysicsWorld gravity={[0, -gravity, 0]} hz={120}>
@@ -197,6 +257,11 @@ export function ShowcaseScene({ gravity, ref }: Props) {
             <CuboidCollider args={[halfW * 2, halfH * 2, wall]} position={[0, 0, -DEPTH - wall]} friction={0.05} restitution={0.4} />
             <CuboidCollider args={[halfW * 2, halfH * 2, wall]} position={[0, 0, DEPTH + wall]} friction={0} restitution={0.4} />
           </RigidBody>
+          {solids.map((box, i) => (
+            <RigidBody key={`${i}:${box.x.toFixed(2)}:${box.y.toFixed(2)}:${box.w.toFixed(2)}:${box.h.toFixed(2)}`} type="fixed" colliders={false} position={[box.x, box.y, 0]}>
+              <CuboidCollider args={[box.w, box.h, 4]} friction={0.4} restitution={0.5} />
+            </RigidBody>
+          ))}
           {SPECIMENS.map((specimen, i) => (
             <Ball
               key={`${specimen.id}-${radius.toFixed(2)}`}

@@ -1,0 +1,89 @@
+.figure {
+  margin: 0;
+}
+.svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  touch-action: pan-y;
+}
+.svg text {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  fill: var(--text-soft);
+}
+.svg .mathText {
+  font-family: var(--font-math);
+  font-style: italic;
+  font-size: 21px;
+  fill: var(--text);
+}
+.svg .strong {
+  font-weight: 600;
+  fill: var(--text);
+}
+.axis {
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+  fill: none;
+}
+.faint {
+  stroke: var(--line);
+  stroke-width: 1.5;
+  fill: none;
+}
+.body {
+  fill: var(--text);
+}
+.handle {
+  cursor: grab;
+}
+.handle:active {
+  cursor: grabbing;
+}
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px 32px;
+  margin-top: 20px;
+}
+.caption p {
+  flex: 1 1 220px;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--text-soft);
+}
+.caption strong {
+  font-weight: 600;
+  color: var(--text);
+}
+.control {
+  flex: 1 1 240px;
+}
+.energyBar {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  margin-top: 18px;
+}
+.energyBar span {
+  display: block;
+  flex: 0 0 auto;
+  height: 100%;
+  transform-origin: left;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin-top: 10px;
+  font-size: var(--t-small);
+  color: var(--text-soft);
+}
+.legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+}

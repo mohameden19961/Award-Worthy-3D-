@@ -21,10 +21,11 @@ const profile = ramp(-0.7, 0.8);
 export function Showcase() {
   const [world, setWorld] = useState<World>('earth');
   const scene = useRef<ShowcaseHandle>(null);
+  const section = useRef<HTMLElement>(null);
   const g = WORLDS.find((w) => w.value === world)!.g;
 
   return (
-    <section id="play" className={styles.section} aria-labelledby="play-title">
+    <section id="play" ref={section} className={styles.section} aria-labelledby="play-title">
       <CanvasScene
         className={styles.canvas}
         cursor
@@ -32,16 +33,18 @@ export function Showcase() {
         camera={{ fov: 24, position: [0, 0, 18], near: 1, far: 60 }}
         poster="/renders/specimens.webp"
       >
-        <ShowcaseScene gravity={g} ref={scene} />
+        <ShowcaseScene gravity={g} section={section} ref={scene} />
       </CanvasScene>
       <div className={styles.copy}>
-        <MassType as="h2" id="play-title" lines={['PICK', 'SOMETHING UP']} label="Pick something up" profile={profile} width={96} className={styles.title} />
-        <p>
-          Nine spheres, one size. Tungsten weighs eighty times what cork does, and your hand has a limit. Drag one, throw it, and feel the
-          difference in how it answers.
+        <div data-solid-lines="">
+          <MassType as="h2" id="play-title" lines={['PICK', 'SOMETHING UP']} label="Pick something up" profile={profile} width={96} reactive={false} className={styles.title} />
+        </div>
+        <p data-solid="">
+          Nine spheres, one size. Tungsten weighs eighty times what cork does, and your hand has a limit. Drag one, then throw it at this
+          text. The words are solid.
         </p>
       </div>
-      <div className={styles.controls} data-ui="">
+      <div className={styles.controls} data-solid="">
         <Segmented legend="Gravity" hideLegend options={WORLDS} value={world} onChange={setWorld} />
         <div className={styles.buttons}>
           <Button size="sm" variant="outline" icon={Waves} onClick={() => scene.current?.toss()}>

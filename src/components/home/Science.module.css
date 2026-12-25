@@ -1,0 +1,76 @@
+.section {
+  padding-top: var(--s-7);
+}
+.intro {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: 24px var(--s-5);
+  align-items: end;
+  margin-bottom: var(--s-6);
+}
+.intro h2 {
+  font-size: var(--t-h2);
+  font-weight: 550;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.topic {
+  padding-block: var(--s-5) var(--s-6);
+  border-top: 1px solid var(--line);
+}
+.word {
+  font-size: 17vw;
+  line-height: 0.8;
+}
+.body {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 40px 24px;
+  margin-top: clamp(32px, 4vw, 64px);
+}
+.text {
+  grid-column: 1 / 6;
+}
+.diagram {
+  grid-column: 7 / 13;
+}
+/* Alternate which side the diagram takes, so the page does not march. */
+.topic:nth-of-type(even) .text {
+  grid-column: 8 / 13;
+}
+.topic:nth-of-type(even) .diagram {
+  grid-column: 1 / 7;
+  grid-row: 1;
+}
+.equation {
+  font-size: clamp(1.75rem, 2.9vw, 3.25rem);
+  line-height: 1.2;
+}
+.reading {
+  margin: 28px 0 20px;
+  font-size: var(--t-h4);
+  font-weight: 500;
+  line-height: 1.3;
+}
+.reading + p {
+  max-width: 34rem;
+  font-size: 1.0625rem;
+  color: var(--text-soft);
+}
+
+@media (max-width: 1023px) {
+  .intro {
+    grid-template-columns: 1fr;
+  }
+  .text,
+  .diagram,
+  .topic:nth-of-type(even) .text,
+  .topic:nth-of-type(even) .diagram {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  .equation {
+    white-space: normal;
+  }
+}
