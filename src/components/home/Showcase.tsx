@@ -4,7 +4,8 @@ import { CanvasScene } from '@/components/three/CanvasScene';
 import { Button } from '@/components/ui/Button';
 import { MassType, ramp } from '@/components/ui/MassType';
 import { Segmented } from '@/components/ui/Segmented';
-import { ShowcaseScene, type ShowcaseHandle } from '@/scenes/ShowcaseScene';
+import { ShowcaseScene } from '@/scenes';
+import type { ShowcaseHandle } from '@/scenes/ShowcaseScene';
 import { asset } from '@/lib/asset';
 import styles from './Showcase.module.css';
 

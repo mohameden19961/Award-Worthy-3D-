@@ -1,18 +1,21 @@
-import { Canvas, useFrame, useThree, type CanvasProps } from '@react-three/fiber';
-import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { SceneCursor } from '@/components/ui/Cursor';
+import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { useInView } from '@/hooks/useInView';
 import { usePageVisible } from '@/hooks/usePageVisible';
-import { qualityLocked } from '@/lib/quality';
 import { useApp } from '@/store/app';
 import styles from './CanvasScene.module.css';
+import type { SceneCamera } from './SceneCanvas';
+
+/** Three.js arrives with the first scene, so a page's text never waits for it. */
+const SceneCanvas = lazy(() => import('./SceneCanvas'));
 
 interface Props {
   /** Describes the scene for people who cannot see it. */
   label: string;
+  /** The scene itself. Load it lazily: it is only rendered once the canvas is near the viewport. */
   children: ReactNode;
-  camera?: CanvasProps['camera'];
+  camera?: SceneCamera;
   className?: string;
   /** 'page' keeps vertical swipes scrolling the page. 'scene' gives them to the canvas. */
   touch?: 'page' | 'scene';
@@ -26,58 +29,9 @@ interface Props {
   onPointerMissed?: () => void;
 }
 
-/** Fades the canvas in after its first real frame, so shader compilation is never seen. */
-function FirstFrame({ onFrame }: { onFrame: () => void }) {
-  const frames = useRef(0);
-  useFrame(() => {
-    frames.current += 1;
-    if (frames.current === 3) onFrame();
-  });
-  return null;
-}
-
-/** Steps the quality tier down if the device misses its frame budget for several seconds. */
-function FrameGovernor() {
-  const stepDown = useApp((s) => s.stepDown);
-  const sample = useRef({ age: 0, time: 0, frames: 0, slow: 0 });
-  useFrame((_, delta) => {
-    if (qualityLocked) return;
-    const s = sample.current;
-    s.age += delta;
-    if (s.age < 2.5 || delta > 0.4) return;
-    s.time += delta;
-    s.frames += 1;
-    if (s.time < 1.5) return;
-    s.slow = s.frames / s.time < 38 ? s.slow + 1 : 0;
-    s.time = 0;
-    s.frames = 0;
-    if (s.slow >= 2) {
-      s.slow = 0;
-      s.age = 0;
-      stepDown();
-    }
-  });
-  return null;
-}
-
-function ContextGuard({ onLost }: { onLost: () => void }) {
-  const gl = useThree((s) => s.gl);
-  useEffect(() => {
-    const el = gl.domElement;
-    // R3F forces a context loss when it unmounts a canvas; only report real ones.
-    const lost = (event: Event) => {
-      event.preventDefault();
-      if (el.isConnected) onLost();
-    };
-    el.addEventListener('webglcontextlost', lost);
-    return () => el.removeEventListener('webglcontextlost', lost);
-  }, [gl, onLost]);
-  return null;
-}
-
 function Notice({ poster, title, body, action }: { poster?: string; title: string; body: string; action?: ReactNode }) {
   return (
-    <div className={styles.notice} style={poster ? { backgroundImage: `url(${poster})` } : undefined}>
+    <div className={styles.notice} style={poster ? { backgroundImage: `url(${poster})` } : undefined} role="alert">
       <div>
         <p className={styles.noticeTitle}>{title}</p>
         <p>{body}</p>
@@ -88,8 +42,8 @@ function Notice({ poster, title, body, action }: { poster?: string; title: strin
 }
 
 /**
- * The only place a <Canvas> is created. It mounts when the scene approaches the
- * viewport, stops rendering off screen, and releases its WebGL context when far away,
+ * The frame around every 3D scene. It mounts the canvas when the scene approaches the
+ * viewport, stops rendering off screen, and releases the WebGL context when far away,
  * so a long page never holds more than two or three live contexts.
  */
 export function CanvasScene({
@@ -110,7 +64,6 @@ export function CanvasScene({
   const visible = useInView(host);
   const pageVisible = usePageVisible();
   const webgl = useApp((s) => s.webgl);
-  const budget = useApp((s) => s.budget);
   const [mounted, setMounted] = useState(false);
   const [painted, setPainted] = useState(false);
   const [lost, setLost] = useState(false);
@@ -139,7 +92,7 @@ export function CanvasScene({
           <Notice
             poster={poster}
             title="The simulation stopped"
-            body="Something in the 3D scene failed to start. The rest of the page still works."
+            body="Something in the 3D scene failed. The rest of the page still works."
             action={
               <button type="button" onClick={retry}>
                 Try again
@@ -161,30 +114,33 @@ export function CanvasScene({
           />
         ) : (
           mounted && (
-            <Canvas
-              role="img"
-              aria-label={label}
-              className={styles.canvas}
-              style={{ touchAction: touch === 'page' ? 'pan-y' : 'none' }}
-              camera={camera}
-              dpr={budget.dpr}
-              shadows={shadows && budget.shadows ? 'percentage' : false}
-              frameloop={visible && pageVisible ? 'always' : 'never'}
-              gl={{ antialias: !budget.post, powerPreference: 'high-performance', alpha: false }}
-              onPointerMissed={onPointerMissed}
-            >
-              <color attach="background" args={['#08090d']} />
-              <Suspense fallback={null}>
+            <Suspense fallback={null}>
+              <SceneCanvas
+                label={label}
+                className={styles.canvas}
+                camera={camera}
+                touch={touch}
+                shadows={shadows}
+                running={visible && pageVisible}
+                onPaint={() => setPainted(true)}
+                onLost={() => {
+                  setPainted(false);
+                  setLost(true);
+                }}
+                onPointerMissed={onPointerMissed}
+              >
                 {children}
-                <FirstFrame onFrame={() => setPainted(true)} />
-              </Suspense>
-              <FrameGovernor />
-              <ContextGuard onLost={() => setLost(true)} />
-            </Canvas>
+              </SceneCanvas>
+            </Suspense>
           )
         )}
       </ErrorBoundary>
-      {!painted && !lost && <div className={styles.loading} aria-hidden="true" />}
+      {mounted && !painted && !lost && (
+        <div className={styles.loading} aria-hidden="true">
+          <i />
+          <p>Loading the scene</p>
+        </div>
+      )}
       {cursor && <SceneCursor area={host} />}
     </div>
   );

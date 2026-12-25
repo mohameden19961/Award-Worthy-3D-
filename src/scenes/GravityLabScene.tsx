@@ -9,7 +9,7 @@ import {
   type RapierCollider,
   type RapierRigidBody,
 } from '@react-three/rapier';
-import { createContext, useContext, useEffect, useImperativeHandle, useMemo, useRef, type Ref, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref, type RefObject } from 'react';
 import {
   BackSide,
   BufferAttribute,
@@ -20,28 +20,37 @@ import {
   LineBasicMaterial,
   LineSegments,
   MathUtils,
+  Matrix4,
   MeshStandardMaterial,
   ShaderMaterial,
+  Sphere,
   Vector3,
   type DirectionalLight,
   type Group,
+  type InstancedMesh,
+  type Intersection,
   type Mesh,
+  type Raycaster,
 } from 'three';
+import { cameraLock, zoomBy } from '@/components/three/camera';
 import { CameraController } from '@/components/three/CameraController';
 import { Effects } from '@/components/three/Effects';
 import { Hand, useHand } from '@/components/three/Hand';
 import { createWells, Lattice, MAX_WELLS } from '@/components/three/Lattice';
 import { PhysicsWorld } from '@/components/three/PhysicsWorld';
+import { drawnPosition } from '@/components/three/poses';
 import { Stars } from '@/components/three/Stars';
 import { Studio } from '@/components/three/Studio';
 import { ENVIRONMENTS, type EnvironmentId, type LabEnvironment } from '@/data/environments';
 import { useIsCompact, useReducedMotion } from '@/hooks/useMediaQuery';
 import { playImpact } from '@/lib/audio';
 import { damp } from '@/lib/math';
-import { dragForce, mutualGravity } from '@/physics/forces';
+import { addMutualGravity, dragForce, type Attractor } from '@/physics/forces';
 import { hasStrayed, limitSpeed, MAX_THROW, type Arena } from '@/physics/guard';
-import { sphereRadius, VOID_SOFTENING, type BodySpec } from '@/physics/gravityStudies';
+import { MAX_SPHERES, sphereRadius, VOID_SOFTENING, type BodySpec } from '@/physics/gravityStudies';
+import type { Vec3 } from '@/physics/vec';
 import { NOISE } from '@/shaders/noise';
+import { useApp } from '@/store/app';
 import { useCursor } from '@/store/cursor';
 import { useGravityTelemetry } from '@/store/telemetry';
 
@@ -54,7 +63,15 @@ const HORIZON = 13;
 const LIMITS: Arena = { radius: ARENA + 1.5, floor: -4, ceiling: 58 };
 const VOID_LIMITS: Arena = { radius: 48, floor: -48, ceiling: 48 };
 
-type Registry = Map<number, { body: RapierRigidBody; mass: number; radius: number }>;
+interface Entry {
+  body: RapierRigidBody;
+  mass: number;
+  radius: number;
+  tint: number;
+  /** Radius on screen, which glides toward the real one. */
+  drawn: number;
+}
+type Registry = Map<number, Entry>;
 const RegistryContext = createContext<RefObject<Registry> | null>(null);
 
 export interface GravityLabHandle {
@@ -83,29 +100,27 @@ interface Props {
 
 const TINTS = ['#eceef6', '#8b7cff', '#49d9ff', '#7d8197', '#5b4fd0', '#d7daea'];
 
-function SphereBody({ spec, selected, onSelect, floor }: { spec: BodySpec; selected: boolean; onSelect: (id: number) => void; floor: RefObject<(spec: BodySpec) => void> }) {
-  const hand = useHand();
+/** The physical half of a sphere: body, collider and sound. `Spheres` draws them all at once. */
+function SphereBody({ spec, floor }: { spec: BodySpec; floor: RefObject<(spec: BodySpec) => void> }) {
   const registry = useContext(RegistryContext)!;
-  const setCursor = useCursor((s) => s.set);
   const body = useRef<RapierRigidBody>(null);
   const collider = useRef<RapierCollider>(null);
-  const visual = useRef<Group>(null);
   const radius = sphereRadius(spec.mass);
-  const initial = useRef({ radius, mass: spec.mass, position: spec.position, velocity: spec.velocity }).current;
+  const [initial] = useState(() => ({ radius, mass: spec.mass, position: spec.position, velocity: spec.velocity }));
 
   // Mass changes act on the live engine objects. The density is fixed, so the sphere grows.
   useEffect(() => {
     collider.current?.setRadius(radius);
     collider.current?.setMass(spec.mass);
     body.current?.wakeUp();
-    const entry = registry.current;
-    if (body.current) entry.set(spec.id, { body: body.current, mass: spec.mass, radius });
-    return () => void entry.delete(spec.id);
-  }, [spec.id, spec.mass, radius, registry]);
-
-  useFrame((_, delta) => {
-    if (visual.current) visual.current.scale.setScalar(damp(visual.current.scale.x, radius, 14, Math.min(delta, 0.05)));
-  });
+    const entry = registry.current.get(spec.id);
+    if (entry) Object.assign(entry, { mass: spec.mass, radius });
+    else if (body.current) registry.current.set(spec.id, { body: body.current, mass: spec.mass, radius, tint: spec.tint, drawn: radius * 0.2 });
+  }, [spec, radius, registry]);
+  useEffect(() => {
+    const entries = registry.current;
+    return () => void entries.delete(spec.id);
+  }, [spec.id, registry]);
 
   return (
     <RigidBody
@@ -123,71 +138,145 @@ function SphereBody({ spec, selected, onSelect, floor }: { spec: BodySpec; selec
       }}
     >
       <BallCollider ref={collider} args={[initial.radius]} mass={initial.mass} restitution={0.55} friction={0.5} />
-      <group ref={visual} scale={initial.radius * 0.2}>
-        <mesh
-          castShadow
-          receiveShadow
-          onPointerDown={(e) => {
-            onSelect(spec.id);
-            if (body.current) hand.grab(e, body.current, `${spec.mass.toFixed(1)} kg`);
-          }}
-          onPointerOver={(e) => {
-            e.stopPropagation();
-            if (!hand.holding()) setCursor('grab', `${spec.mass.toFixed(1)} kg`);
-          }}
-          onPointerOut={() => !hand.holding() && setCursor('look')}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <sphereGeometry args={[1, 56, 40]} />
-          <meshPhysicalMaterial color={TINTS[spec.tint % TINTS.length]} metalness={0.92} roughness={0.2} clearcoat={0.7} clearcoatRoughness={0.15} />
-        </mesh>
-        {selected && <SelectionRing />}
-      </group>
     </RigidBody>
   );
 }
 
-function SelectionRing() {
+/** Every sphere in one draw call. They differ only in place, size and colour. */
+function Spheres({ registry, selected, onSelect }: { registry: RefObject<Registry>; selected: number | null; onSelect: (id: number) => void }) {
+  const hand = useHand();
+  const setCursor = useCursor((s) => s.set);
+  const detail = useApp((s) => s.budget.sphere);
+  const mesh = useRef<InstancedMesh>(null);
   const ring = useRef<Mesh>(null);
-  const camera = useThree((s) => s.camera);
-  useFrame(() => {
-    // Cancel the body's rotation, then face the camera.
-    const parent = ring.current?.parent;
-    if (!ring.current || !parent) return;
-    ring.current.quaternion.copy(parent.getWorldQuaternion(ring.current.quaternion).invert()).multiply(camera.quaternion);
+  /** Which sphere each instance stands for. */
+  const ids = useRef<number[]>([]);
+  const s = useMemo(() => ({ at: new Vector3(), matrix: new Matrix4(), color: new Color(), ball: new Sphere(), hit: new Vector3() }), []);
+
+  // Exact and cheap: one ray against each sphere, instead of against thousands of triangles.
+  const raycast = (ray: Raycaster, hits: Intersection[]) => {
+    const { current: m } = mesh;
+    if (!m) return;
+    ids.current.forEach((id, instanceId) => {
+      const entry = registry.current.get(id);
+      if (!entry) return;
+      s.ball.set(drawnPosition(entry.body, s.ball.center), entry.drawn);
+      if (ray.ray.intersectSphere(s.ball, s.hit)) hits.push({ distance: ray.ray.origin.distanceTo(s.hit), point: s.hit.clone(), object: m, instanceId });
+    });
+  };
+  const under = (event: ThreeEvent<PointerEvent>) => {
+    const id = ids.current[event.instanceId ?? -1];
+    const entry = registry.current.get(id);
+    return entry && { id, body: entry.body, label: `${entry.mass.toFixed(1)} kg` };
+  };
+
+  useFrame(({ camera }, delta) => {
+    const { current: m } = mesh;
+    if (!m) return;
+    let i = 0;
+    let recolored = false;
+    let ringed = false;
+    for (const [id, entry] of registry.current) {
+      if (i === MAX_SPHERES) break;
+      entry.drawn = damp(entry.drawn, entry.radius, 14, Math.min(delta, 0.05));
+      drawnPosition(entry.body, s.at);
+      m.setMatrixAt(i, s.matrix.makeScale(entry.drawn, entry.drawn, entry.drawn).setPosition(s.at));
+      if (ids.current[i] !== id) {
+        ids.current[i] = id;
+        m.setColorAt(i, s.color.set(TINTS[entry.tint % TINTS.length]));
+        recolored = true;
+      }
+      if (id === selected && ring.current) {
+        ringed = true;
+        ring.current.position.copy(s.at);
+        ring.current.scale.setScalar(entry.drawn);
+        ring.current.quaternion.copy(camera.quaternion);
+      }
+      i++;
+    }
+    ids.current.length = i;
+    m.count = i;
+    m.instanceMatrix.needsUpdate = true;
+    if (recolored && m.instanceColor) m.instanceColor.needsUpdate = true;
+    if (ring.current) ring.current.visible = ringed;
   });
+
   return (
-    <mesh ref={ring} raycast={() => null}>
-      <ringGeometry args={[1.2, 1.25, 72]} />
-      <meshBasicMaterial color="#f4f4f8" side={DoubleSide} toneMapped={false} />
-    </mesh>
+    <>
+      <instancedMesh
+        ref={mesh}
+        args={[undefined, undefined, MAX_SPHERES]}
+        count={0}
+        frustumCulled={false}
+        castShadow
+        receiveShadow
+        raycast={raycast}
+        onPointerDown={(e) => {
+          const hit = under(e);
+          if (!hit) return;
+          onSelect(hit.id);
+          hand.grab(e, hit.body, hit.label);
+        }}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          const hit = under(e);
+          if (hit && !hand.holding()) setCursor('grab', hit.label);
+        }}
+        onPointerOut={() => !hand.holding() && setCursor('look')}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <sphereGeometry args={[1, ...detail]} />
+        <meshPhysicalMaterial metalness={0.92} roughness={0.2} clearcoat={0.7} clearcoatRoughness={0.15} />
+      </instancedMesh>
+      <mesh ref={ring} visible={false} raycast={() => null}>
+        <ringGeometry args={[1.2, 1.25, 72]} />
+        <meshBasicMaterial color="#f4f4f8" side={DoubleSide} toneMapped={false} />
+      </mesh>
+    </>
   );
 }
 
 /* ------------------------------------------------------------------- Forces */
 
 function Forces({ world, gravity, registry }: { world: LabEnvironment; gravity: number; registry: RefObject<Registry> }) {
+  const isVoid = world.id === 'void';
+  /** Attractors and accelerations, reused: this runs 240 times a second. */
+  const work = useRef<{ bodies: Attractor[]; pull: Vec3[] }>({ bodies: [], pull: [] });
+
   useBeforePhysicsStep((rapier) => {
     const h = rapier.timestep;
-    const entries = [...registry.current.values()];
+    const { bodies, pull } = work.current;
 
     if (world.air > 0) {
-      for (const { body, radius } of entries) {
+      for (const { body, radius } of registry.current.values()) {
         if (body.isSleeping()) continue;
         const f = dragForce(body.linvel(), radius, world.air);
         body.applyImpulse({ x: f.x * h, y: f.y * h, z: f.z * h }, false);
       }
     }
+    if (!isVoid) return;
 
-    if (world.id === 'void') {
-      const states = entries.map(({ body, mass }) => ({ position: body.translation(), mass }));
-      const forces = mutualGravity(states, gravity, VOID_SOFTENING);
-      entries.forEach(({ body, mass }, i) => {
-        const p = states[i].position;
-        const r = Math.hypot(p.x, p.y, p.z);
-        const back = r > HORIZON ? (-(r - HORIZON) * 1.2 * mass) / r : 0;
-        body.applyImpulse({ x: (forces[i].x + p.x * back) * h, y: (forces[i].y + p.y * back) * h, z: (forces[i].z + p.z * back) * h }, true);
-      });
+    let n = 0;
+    for (const { body, mass } of registry.current.values()) {
+      const at = body.translation();
+      bodies[n] ??= { position: at, mass, size: VOID_SOFTENING * Math.SQRT1_2 };
+      bodies[n].position = at;
+      bodies[n].mass = mass;
+      pull[n] ??= { x: 0, y: 0, z: 0 };
+      const r = Math.hypot(at.x, at.y, at.z);
+      const back = r > HORIZON ? (-(r - HORIZON) * 1.2) / r : 0;
+      pull[n].x = at.x * back;
+      pull[n].y = at.y * back;
+      pull[n].z = at.z * back;
+      n++;
+    }
+    bodies.length = pull.length = n;
+    addMutualGravity(bodies, gravity, pull);
+    let i = 0;
+    for (const { body, mass } of registry.current.values()) {
+      const a = pull[i++];
+      const k = mass * h;
+      body.applyImpulse({ x: a.x * k, y: a.y * k, z: a.z * k }, true);
     }
   });
   return null;
@@ -252,7 +341,7 @@ function VelocityVectors({ registry, visible }: { registry: RefObject<Registry>;
     },
     [lines],
   );
-  const s = useMemo(() => ({ a: new Vector3(), b: new Vector3(), d: new Vector3(), side: new Vector3(), view: new Vector3() }), []);
+  const s = useMemo(() => ({ a: new Vector3(), b: new Vector3(), d: new Vector3(), side: new Vector3(), view: new Vector3(), back: new Vector3() }), []);
   useFrame(() => {
     lines.visible = visible;
     if (!visible) return;
@@ -260,14 +349,13 @@ function VelocityVectors({ registry, visible }: { registry: RefObject<Registry>;
     let i = 0;
     for (const { body } of registry.current.values()) {
       if (i >= MAX_WELLS) break;
-      const p = body.translation();
       const v = body.linvel();
-      s.a.set(p.x, p.y, p.z);
+      drawnPosition(body, s.a);
       s.d.set(v.x, v.y, v.z).multiplyScalar(0.28);
       if (s.d.length() < 0.05) continue;
       s.b.copy(s.a).add(s.d);
       s.side.copy(s.d).cross(camera.getWorldDirection(s.view)).normalize().multiplyScalar(0.12);
-      const back = s.d.clone().normalize().multiplyScalar(-0.22).add(s.b);
+      const back = s.back.copy(s.d).normalize().multiplyScalar(-0.22).add(s.b);
       const o = i * 6;
       position.setXYZ(o, s.a.x, s.a.y, s.a.z);
       position.setXYZ(o + 1, s.b.x, s.b.y, s.b.z);
@@ -320,6 +408,7 @@ function World({ world, onAddAt }: { world: LabEnvironment; onAddAt: Props['onAd
   const light = useRef<DirectionalLight>(null);
   const platform = useRef<Group>(null);
   const setCursor = useCursor((s) => s.set);
+  const shadowMap = useApp((s) => s.budget.shadowMap);
 
   const { dome, ground } = useMemo(() => {
     const uniforms = {
@@ -413,7 +502,7 @@ function World({ world, onAddAt }: { world: LabEnvironment; onAddAt: Props['onAd
         <sphereGeometry args={[1, 48, 32]} />
       </mesh>
       <ambientLight intensity={0.35} color={world.fill} />
-      <directionalLight ref={light} position={[-6, 11, 6]} intensity={3} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0005} shadow-normalBias={0.03}>
+      <directionalLight key={shadowMap} ref={light} position={[-6, 11, 6]} intensity={3} castShadow shadow-mapSize={[shadowMap, shadowMap]} shadow-bias={-0.0005} shadow-normalBias={0.03}>
         <orthographicCamera attach="shadow-camera" args={[-9, 9, 11, -9, 1, 34]} />
       </directionalLight>
       <Studio intensity={0.75} />
@@ -467,11 +556,12 @@ function PotentialSheet({ registry, active, gravity }: { registry: RefObject<Reg
   const wells = useRef({ list: createWells(), count: 0 });
   const group = useRef<Group>(null);
   const level = useRef(0);
+  const at = useMemo(() => new Vector3(), []);
   useFrame((_, delta) => {
     let i = 0;
     for (const { body, mass, radius } of registry.current.values()) {
       if (i >= MAX_WELLS) break;
-      const p = body.translation();
+      const p = drawnPosition(body, at);
       // Spheres far above or below the sheet press on it less.
       wells.current.list[i++].set(p.x, p.z, mass, Math.hypot(radius + 0.35, p.y * 0.6));
     }
@@ -529,7 +619,7 @@ export function GravityLabScene({ world, gravity, bodies, run, selected, paused,
         const v = entry.body.linvel();
         entry.body.setLinvel(limitSpeed({ x: v.x + x * PUSH, y: v.y + y * PUSH, z: v.z + z * PUSH }, MAX_THROW), true);
       },
-      zoom: (factor) => void controls.current?.dolly(controls.current.distance * (1 - 1 / factor), true),
+      zoom: (factor) => zoomBy(controls, factor),
     }),
     [],
   );
@@ -543,13 +633,13 @@ export function GravityLabScene({ world, gravity, bodies, run, selected, paused,
           maxForce={1400}
           maxThrow={MAX_THROW}
           paused={paused}
-          onGrab={() => controls.current && (controls.current.enabled = false)}
-          onRelease={() => controls.current && (controls.current.enabled = true)}
+          {...cameraLock(controls)}
         >
           <World world={environment} onAddAt={onAddAt} />
           {bodies.map((spec) => (
-            <SphereBody key={spec.id} spec={spec} selected={spec.id === selected} onSelect={onSelect} floor={onFloor} />
+            <SphereBody key={spec.id} spec={spec} floor={onFloor} />
           ))}
+          <Spheres registry={registry} selected={selected} onSelect={onSelect} />
         </Hand>
         <Forces world={environment} gravity={gravity} registry={registry} />
         <Recovery registry={registry} isVoid={isVoid} onReturn={onReturn} />

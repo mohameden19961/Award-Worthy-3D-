@@ -41,10 +41,11 @@ export interface OrbitReading {
   id: string;
   distance: number;
   speed: number;
-  /** Speed relative to a circular orbit at this distance. */
+  /** Speed relative to a circular orbit at this distance. Infinite when nothing pulls. */
   ratio: number;
   eccentricity: number;
   periapsis: number;
+  inbound: boolean;
   period: number;
   state: 'bound' | 'escaping' | 'gone' | 'fell';
 }

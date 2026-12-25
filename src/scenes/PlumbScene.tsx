@@ -4,6 +4,7 @@ import { useEffect, useImperativeHandle, useMemo, useRef, type Ref, type RefObje
 import { LatheGeometry, ShaderMaterial, Vector2, Vector3 } from 'three';
 import { Hand, useHand } from '@/components/three/Hand';
 import { PhysicsWorld } from '@/components/three/PhysicsWorld';
+import { drawnPosition } from '@/components/three/poses';
 import { Studio } from '@/components/three/Studio';
 import { playImpact } from '@/lib/audio';
 import { useCursor } from '@/store/cursor';
@@ -184,8 +185,9 @@ function Ground({ bob }: { bob: BodyRef }) {
   );
   useEffect(() => () => material.dispose(), [material]);
   useFrame(() => {
-    const p = bob.current?.translation();
-    if (p) material.uniforms.uBob.value.set(p.x, Math.max(0, p.y - FLOOR - 0.4), p.z);
+    if (!bob.current) return;
+    const p = drawnPosition(bob.current, material.uniforms.uBob.value);
+    p.y = Math.max(0, p.y - FLOOR - 0.4);
   });
   return (
     <mesh material={material} position={[0, FLOOR, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
@@ -204,7 +206,7 @@ export function PlumbScene({ api, cut, narrow }: { api: Ref<PlumbHandle>; cut: b
       <Studio intensity={1.05} violet="#a99cff" cyan="#ffe3bd" rim={[0.34, 0.24, 0.3]} />
       <directionalLight position={[-3, 7, 5]} intensity={1.6} />
       <pointLight position={[2.5, 1.5, 2]} intensity={14} color="#8b7cff" />
-      <PhysicsWorld hz={240}>
+      <PhysicsWorld>
         <Hand maxForce={90} maxThrow={9}>
           <Line cut={cut} api={api} bob={bob} />
         </Hand>

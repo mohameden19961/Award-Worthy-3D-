@@ -14,7 +14,8 @@ import { fixed } from '@/lib/format';
 import { clamp } from '@/lib/math';
 import { buildSystem, createProbe, describeOrbit, ESCAPE_RATIO, launchState, PLANETS, STAR_MU, type OrbitBody } from '@/physics/orbitSystem';
 import type { Vec3 } from '@/physics/vec';
-import { OrbitsLabScene, type OrbitsLabHandle, type OrbitView } from '@/scenes/OrbitsLabScene';
+import { OrbitsLabScene } from '@/scenes';
+import type { OrbitsLabHandle, OrbitView } from '@/scenes/OrbitsLabScene';
 import { useOrbitTelemetry } from '@/store/telemetry';
 import { asset } from '@/lib/asset';
 import styles from './Orbits.module.css';
@@ -32,13 +33,16 @@ const VIEWS: ReadonlyArray<{ value: OrbitView; label: string }> = [
 
 function SelectedReadouts({ id }: { id: string }) {
   const reading = useOrbitTelemetry((s) => s.readings[id]);
-  const lost = !reading || reading.state === 'fell' || reading.state === 'gone';
+  const live = reading && reading.state !== 'fell' && reading.state !== 'gone' ? reading : undefined;
+  // Without gravity there is no circular speed to compare with and no conic section to measure.
+  const show = (value: number | undefined, digits: (v: number) => string) => (value === undefined || !Number.isFinite(value) ? '–' : digits(value));
+  const two = (v: number) => v.toFixed(2);
   return (
     <dl className={styles.readings}>
-      <Readout label="Distance" value={lost ? '–' : fixed(reading.distance)} unit="star radii" />
-      <Readout label="Speed" value={lost ? '–' : reading.ratio.toFixed(2)} unit="× circular" />
-      <Readout label="Eccentricity" value={lost ? '–' : reading.eccentricity.toFixed(2)} />
-      <Readout label="Lap time" value={lost || !Number.isFinite(reading.period) ? '–' : fixed(reading.period)} unit={lost || !Number.isFinite(reading.period) ? 'none' : 's'} />
+      <Readout label="Distance" value={show(live?.distance, fixed)} unit="star radii" />
+      <Readout label="Speed" value={show(live?.ratio, two)} unit="× circular" />
+      <Readout label="Eccentricity" value={show(live?.eccentricity, two)} />
+      <Readout label="Lap time" value={show(live?.period, fixed)} unit={Number.isFinite(live?.period) ? 's' : 'none'} />
     </dl>
   );
 }
@@ -50,7 +54,7 @@ function BodyList({ bodies, selected, onSelect, onRemove }: { bodies: OrbitBody[
     <ul className={styles.bodies}>
       {bodies.map((b) => {
         const r = readings[b.id];
-        const path = !r ? '' : r.state === 'fell' ? 'Fell into the star' : r.state === 'gone' ? 'Left for good' : describeOrbit(r.eccentricity, r.state === 'bound', r.periapsis);
+        const path = !r ? '' : r.state === 'fell' ? 'Fell into the star' : r.state === 'gone' ? 'Left for good' : describeOrbit(r.eccentricity, r.state === 'bound', r.periapsis, r.inbound);
         return (
           <li key={b.id}>
             <button type="button" aria-pressed={b.id === selected} onClick={() => onSelect(b.id)}>

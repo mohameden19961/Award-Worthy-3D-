@@ -12,10 +12,10 @@ import { useAddress } from '@/hooks/useAddress';
 import { useHotkeys } from '@/hooks/useHotkeys';
 import { useNotice } from '@/hooks/useNotice';
 import { fixed } from '@/lib/format';
-import { buildStudy, createBody, MASS_MAX, MASS_MIN, sphereRadius, STUDY_WORLD, type BodySpec, type StudyId } from '@/physics/gravityStudies';
+import { buildStudy, createBody, MASS_MAX, MASS_MIN, MAX_SPHERES, sphereRadius, STUDY_WORLD, type BodySpec, type StudyId } from '@/physics/gravityStudies';
 import { terminalVelocity } from '@/physics/forces';
-import { GravityLabScene, type GravityLabHandle } from '@/scenes/GravityLabScene';
-import { useApp } from '@/store/app';
+import { GravityLabScene } from '@/scenes';
+import type { GravityLabHandle } from '@/scenes/GravityLabScene';
 import { useGravityTelemetry } from '@/store/telemetry';
 import { asset } from '@/lib/asset';
 import styles from './Gravity.module.css';
@@ -76,7 +76,6 @@ function SelectedReadout() {
 
 export default function Gravity() {
   const [params] = useSearchParams();
-  const maxBodies = useApp((s) => s.budget.maxBodies);
   const scene = useRef<GravityLabHandle>(null);
 
   const [study, setStudy] = useState<StudyId>(() => {
@@ -103,7 +102,7 @@ export default function Gravity() {
   const isVoid = world === 'void';
   const environment = ENVIRONMENTS[world];
   const picked = bodies.find((b) => b.id === selected) ?? null;
-  const full = bodies.length >= maxBodies;
+  const full = bodies.length >= MAX_SPHERES;
 
   const returned = useCallback(() => say('A sphere left the lab. It was put back above the platform.'), [say]);
 
@@ -198,7 +197,7 @@ export default function Gravity() {
       paused={paused}
       onTogglePause={togglePause}
       onReset={reset}
-      status={`${bodies.length} of ${maxBodies} spheres`}
+      status={`${bodies.length} of ${MAX_SPHERES} spheres`}
       actions={[
         { label: full ? 'The lab is full' : 'Add a sphere', icon: Plus, onClick: () => add(), disabled: full },
         { label: 'Slow motion', icon: Snail, onClick: () => setSlow((v) => !v), pressed: slow },

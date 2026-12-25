@@ -45,7 +45,7 @@ vec3 surface(vec3 n){ return n * (uRadius + swell(n)); }
 
 /** A mass of liquid metal. Its shape is computed per vertex, normals included. */
 export function TidalSphere({ radius, ref, onPointerDown }: Props) {
-  const segments = useApp((s) => s.budget.segments);
+  const segments = useApp((s) => s.budget.heroSegments);
   const mesh = useRef<Mesh>(null);
 
   const sim = useMemo(
@@ -142,7 +142,7 @@ export function TidalSphere({ radius, ref, onPointerDown }: Props) {
 
   return (
     <mesh ref={mesh} material={material} castShadow receiveShadow onPointerDown={onPointerDown}>
-      <sphereGeometry args={[radius, segments, segments]} />
+      <sphereGeometry args={[radius, segments, Math.round(segments * 0.75)]} />
     </mesh>
   );
 }

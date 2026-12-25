@@ -23,16 +23,33 @@
   }
 }
 
-/* A single body falling back into place while a scene compiles. */
+/* A single body falling back into place while a scene loads. Words join it if that takes long. */
 .loading {
   position: absolute;
-  left: calc(50% - 6px);
-  top: 50%;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  pointer-events: none;
+}
+.loading i {
   width: 12px;
   height: 12px;
   border-radius: 50%;
   background: var(--primary);
   animation: bounce 0.62s cubic-bezier(0.33, 0.66, 0.66, 1) infinite alternate;
+}
+.loading p {
+  font-size: 0.875rem;
+  color: var(--text-soft);
+  opacity: 0;
+  animation: appear 0.4s 1.6s forwards;
+}
+@keyframes appear {
+  to {
+    opacity: 1;
+  }
 }
 @keyframes bounce {
   to {

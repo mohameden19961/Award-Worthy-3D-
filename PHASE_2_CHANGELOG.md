@@ -13,3 +13,31 @@ Changes made after the [technical audit](PHASE_2_AUDIT.md), stage by stage. Find
 - **One table describes the pages.** `src/data/site.ts` feeds the router, document titles and, later, the static HTML heads. The circular import between header and menu is gone (`A4`).
 - **Linting (`A5`).** `npm run lint` runs Oxlint with the React hooks, accessibility and import-cycle rules. Rules written for the React Compiler are off, because Three.js objects are mutable by design and the project does not use that compiler.
 - **Tests:** 44 to 70. New ones cover transitions, error recovery, addresses, notices and the simulation guard.
+
+## Stage 3. Rendering and physics
+
+Rendering:
+
+- **Hidden scenes no longer draw (`R1`).** A section that only shared an edge with the window counted as visible. On the home page this rendered a second scene behind the first one, on every frame.
+- **Light trails cost what they show (`R2`).** Only live exposures are kept and drawn. They fade in the shader, so data is sent when a flash happens and not on every frame. They now live in simulated time: they lengthen in slow motion and hold still when the lab is paused.
+- **One draw call for all spheres** in the gravity lab. Picking uses an exact ray and sphere test instead of a search through triangles.
+- **Four quality tiers (`R3`):** Ultra, High, Medium and Low, chosen from the device and then corrected by measured frame times, in both directions. A tier that proved too slow is never tried again. The rules are in `src/lib/governor.ts`, with tests.
+- **Shadows follow the tier (`R6`),** and so does the detail of every sphere.
+- **Shapes and finishes are shared (`R8`)** in the collision lab, one copy on the graphics card for each.
+- **Buffers are sent only after a change (`R7`):** trails, impact rings and marble colours.
+- **Pages no longer wait for 3D.** Three.js, the scenes and the physics engine load behind the text of the home and contact pages. The laboratories still wait, because there the scene is the page.
+- **The physics engine is a `.wasm` file (`R5`)** that compiles while it downloads, instead of base64 text inside JavaScript. `scripts/rapier-wasm.ts` does this at build time and stops the build if the bytes ever differ from the package's embedded copy.
+
+Physics:
+
+- **Motion is drawn between steps (`R4`).** Every body is interpolated between its last two states, with position and rotation. Slow motion no longer stutters, and displays above 60 Hz get a new picture on every frame.
+- **Same physics on every device.** All laboratories run 240 steps a second at every quality setting. A step with 28 spheres takes about 0.06 ms, so there was no reason to lower it.
+- **A slow device runs in slow motion** instead of falling further and further behind: stepping may use at most 10 ms of a frame.
+- **Orbits keep their energy (`P4`).** Velocity is stored half a step behind position, as the leapfrog method requires, and corrected whenever it is read.
+- **Newton's third law holds at any distance (`P1`).** Both bodies of a pair now use the same softening.
+- **No more "Infinity" (`P3`).** With the star's gravity at zero, paths are straight lines and say so. A probe let go at rest falls straight in instead of "Escaping", and so does a fast one aimed at the star.
+- **One engine start.** Two scenes starting at once could have initialised the engine twice.
+- **Fewer objects in the loop (`R9`).** Force calculations reuse their storage, and the energy meter reads each state once instead of twice.
+- **Tests:** 70 to 118. New ones run the real engine at the limits of the controls: the lightest and heaviest spheres thrown at full speed under 30 m/s², a mass ratio of 48, orbits up to eccentricity 0.82 over ten laps, and paths without a conic section.
+
+One existing test changed: the check that internal forces cancel now calls the new function and compares bodies of different sizes, which the old formula would have failed.

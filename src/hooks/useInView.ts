@@ -1,6 +1,10 @@
 import { useEffect, useState, type RefObject } from 'react';
 
-/** Tracks whether an element intersects the viewport grown by `margin`. */
+/**
+ * Tracks whether an element overlaps the viewport grown by `margin`.
+ * Browsers also report elements that only share an edge with it, such as the section right
+ * below a full-height hero. Nothing of those is visible, so they do not count.
+ */
 export function useInView(ref: RefObject<Element | null>, margin = '0px', once = false) {
   const [inView, setInView] = useState(false);
   useEffect(() => {
@@ -8,10 +12,12 @@ export function useInView(ref: RefObject<Element | null>, margin = '0px', once =
     if (!el) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        setInView(entry.isIntersecting);
-        if (entry.isIntersecting && once) observer.disconnect();
+        const seen = entry.isIntersecting && entry.intersectionRatio > 0;
+        setInView(seen);
+        if (seen && once) observer.disconnect();
       },
-      { rootMargin: margin },
+      // The second threshold reports the first real overlap after a shared edge.
+      { rootMargin: margin, threshold: [0, 1e-6] },
     );
     observer.observe(el);
     return () => observer.disconnect();

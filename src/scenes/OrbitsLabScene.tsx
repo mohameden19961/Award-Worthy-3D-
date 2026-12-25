@@ -3,15 +3,19 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { BallCollider, RigidBody, useAfterPhysicsStep, useBeforePhysicsStep, type RapierRigidBody } from '@react-three/rapier';
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref, type RefObject } from 'react';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, NormalBlending, Vector3, type Group } from 'three';
+import { zoomBy } from '@/components/three/camera';
 import { CameraController } from '@/components/three/CameraController';
 import { Effects } from '@/components/three/Effects';
-import { PhysicsWorld } from '@/components/three/PhysicsWorld';
+import { PHYSICS_HZ, PhysicsWorld } from '@/components/three/PhysicsWorld';
 import { Planet, Sun } from '@/components/three/Planet';
+import { drawnPosition } from '@/components/three/poses';
 import { Stars } from '@/components/three/Stars';
 import { Tag } from '@/components/three/Tag';
 import { useIsCompact, useReducedMotion } from '@/hooks/useMediaQuery';
+import type { Attractor } from '@/physics/forces';
 import { circularSpeed, orbitFromState, sampleOrbit } from '@/physics/kepler';
-import { describeOrbit, EDGE, launchState, PLANETS, STAR_RADIUS, withSpeed, type OrbitBody } from '@/physics/orbitSystem';
+import { fromEngine, toEngine } from '@/physics/leapfrog';
+import { describeOrbit, EDGE, hitsStar, launchState, orbitalAccelerations, PLANETS, STAR_RADIUS, withSpeed, type OrbitBody } from '@/physics/orbitSystem';
 import type { Vec3 } from '@/physics/vec';
 import { useCursor } from '@/store/cursor';
 import { useOrbitTelemetry, type OrbitReading } from '@/store/telemetry';
@@ -54,35 +58,38 @@ const TRAIL_POINTS = 260;
 
 /* -------------------------------------------------------------------- Forces */
 
+const STEP = 1 / PHYSICS_HZ;
+const inPlay = ({ state }: Entry) => state === 'bound' || state === 'escaping';
+
+/** Where a body is and how fast it truly moves there. The engine keeps velocity half a step behind. */
+const trueVelocity = (body: RapierRigidBody, mu: number) => fromEngine(body.translation(), body.linvel(), mu, STEP);
+
 /** The star pulls on everything. With `mutual` on, the planets pull on each other as well. */
 function Gravity({ registry, mu, mutual }: { registry: RefObject<Registry>; mu: number; mutual: boolean }) {
+  /** Reused, because this runs up to a thousand times a second. */
+  const work = useRef<{ bodies: Attractor[]; pull: Vec3[] }>({ bodies: [], pull: [] });
   useBeforePhysicsStep((world) => {
-    const h = world.timestep;
-    const entries = [...registry.current.values()].filter((e) => e.state === 'bound' || e.state === 'escaping');
-    const at = entries.map((e) => e.body.translation());
-    entries.forEach(({ body }, i) => {
-      const p = at[i];
-      const r2 = p.x * p.x + p.y * p.y + p.z * p.z;
-      const k = -mu / (r2 * Math.sqrt(r2));
-      let x = p.x * k;
-      let y = p.y * k;
-      let z = p.z * k;
-      if (mutual) {
-        entries.forEach((other, j) => {
-          if (i === j || other.spec.share === 0) return;
-          const dx = at[j].x - p.x;
-          const dy = at[j].y - p.y;
-          const dz = at[j].z - p.z;
-          const d2 = dx * dx + dy * dy + dz * dz + other.spec.radius ** 2;
-          const g = (mu * other.spec.share) / (d2 * Math.sqrt(d2));
-          x += dx * g;
-          y += dy * g;
-          z += dz * g;
-        });
-      }
-      const m = body.mass() * h;
-      body.applyImpulse({ x: x * m, y: y * m, z: z * m }, true);
-    });
+    const { bodies, pull } = work.current;
+    let n = 0;
+    for (const entry of registry.current.values()) {
+      if (!inPlay(entry)) continue;
+      const position = entry.body.translation();
+      bodies[n] ??= { position, mass: 0, size: 0 };
+      bodies[n].position = position;
+      bodies[n].mass = entry.spec.share;
+      bodies[n].size = entry.spec.radius;
+      pull[n] ??= { x: 0, y: 0, z: 0 };
+      n++;
+    }
+    bodies.length = pull.length = n;
+    orbitalAccelerations(bodies, mu, mutual, pull);
+    let i = 0;
+    for (const entry of registry.current.values()) {
+      if (!inPlay(entry)) continue;
+      const a = pull[i++];
+      const k = entry.body.mass() * world.timestep;
+      entry.body.applyImpulse({ x: a.x * k, y: a.y * k, z: a.z * k }, true);
+    }
   });
   return null;
 }
@@ -108,7 +115,9 @@ function OrbitingBody({ spec, selected, registry, mu, aiming, label, onSelect }:
   const path = useMemo(() => makeLine(PATH_POINTS, false), []);
   const trail = useMemo(() => makeLine(TRAIL_POINTS, true), []);
   const tint = useMemo(() => new Color(spec.color), [spec.color]);
-  const clock = useRef({ trail: 0, path: 1, filled: false }).current;
+  const clock = useRef({ trail: 0, path: 1, filled: false, grown: false }).current;
+  /** The launch, as the engine wants it. Later changes to gravity must not repeat it. */
+  const [start] = useState(() => ({ at: spec.position, velocity: toEngine(spec.position, spec.velocity, mu, STEP) }));
 
   useEffect(() => {
     const entries = registry.current;
@@ -146,7 +155,10 @@ function OrbitingBody({ spec, selected, registry, mu, aiming, label, onSelect }:
       clock.filled = true;
     }
     array.copyWithin(0, 3);
-    array.set([p.x, p.y, p.z], n - 3);
+    array[n - 3] = p.x;
+    array[n - 2] = p.y;
+    array[n - 1] = p.z;
+    clock.grown = true;
   });
 
   useFrame((_, delta) => {
@@ -156,15 +168,16 @@ function OrbitingBody({ spec, selected, registry, mu, aiming, label, onSelect }:
     path.visible = trail.visible = !lost;
     if (tag.current) tag.current.style.opacity = lost ? '0' : '1';
     if (lost || !body.current) return;
-    trail.geometry.attributes.position.needsUpdate = true;
+    if (clock.grown) trail.geometry.attributes.position.needsUpdate = true;
+    clock.grown = false;
     clock.path += delta;
     if (clock.path < 0.05) return;
     clock.path = 0;
-    const orbit = orbitFromState(body.current.translation(), body.current.linvel(), mu);
+    const orbit = orbitFromState(body.current.translation(), trueVelocity(body.current, mu), mu);
     sampleOrbit(orbit, PATH_POINTS, EDGE, path.geometry.attributes.position.array as Float32Array);
     path.geometry.attributes.position.needsUpdate = true;
     const material = path.material as LineBasicMaterial;
-    material.color.set(orbit.bound && orbit.periapsis < STAR_RADIUS ? '#ff5a4a' : orbit.bound ? '#7f8fc4' : '#ffb27a');
+    material.color.set(hitsStar(orbit.bound, orbit.periapsis, orbit.inbound) ? '#ff5a4a' : orbit.bound ? '#7f8fc4' : '#ffb27a');
     material.opacity = selected ? 0.95 : 0.34;
   });
 
@@ -176,8 +189,8 @@ function OrbitingBody({ spec, selected, registry, mu, aiming, label, onSelect }:
         canSleep={false}
         linearDamping={0}
         angularDamping={0}
-        position={[spec.position.x, spec.position.y, spec.position.z]}
-        linearVelocity={[spec.velocity.x, spec.velocity.y, spec.velocity.z]}
+        position={[start.at.x, start.at.y, start.at.z]}
+        linearVelocity={[start.velocity.x, start.velocity.y, start.velocity.z]}
       >
         {/* Paths may cross in a crowded sky, so bodies pass each other instead of bouncing. */}
         <BallCollider args={[spec.radius]} mass={1} sensor />
@@ -259,7 +272,7 @@ function EqualAreas({ registry, id, mu, on, run }: { registry: RefObject<Registr
     const entry = on ? registry.current.get(id) : undefined;
     if (!entry || entry.state !== 'bound') return;
     const p = { ...entry.body.translation() };
-    const { period, a } = orbitFromState(p, entry.body.linvel(), mu);
+    const { period, a } = orbitFromState(p, trueVelocity(entry.body, mu), mu);
     // A jump in size means a new launch. Old wedges belong to the old orbit.
     const signature = a.toFixed(1);
     if (state.signature !== signature && state.last && Math.abs(Number(state.signature) - a) > 0.6) clear();
@@ -322,12 +335,12 @@ function Readings({ registry, mu, onLost, flash }: { registry: RefObject<Registr
     const readings: Record<string, OrbitReading> = {};
     for (const [id, entry] of registry.current) {
       const p = entry.body.translation();
-      const v = entry.body.linvel();
+      const v = trueVelocity(entry.body, mu);
       const orbit = orbitFromState(p, v, mu);
       const distance = Math.hypot(p.x, p.y, p.z);
       const speed = Math.hypot(v.x, v.y, v.z);
       if (entry.state === 'bound' || entry.state === 'escaping') entry.state = orbit.bound ? 'bound' : 'escaping';
-      readings[id] = { id, distance, speed, ratio: speed / circularSpeed(Math.max(mu, 1e-6), distance), eccentricity: orbit.e, periapsis: orbit.periapsis, period: orbit.period, state: entry.state };
+      readings[id] = { id, distance, speed, ratio: speed / circularSpeed(mu, distance), eccentricity: orbit.e, periapsis: orbit.periapsis, inbound: orbit.inbound, period: orbit.period, state: entry.state };
     }
     useOrbitTelemetry.setState({ readings });
   });
@@ -389,11 +402,11 @@ function ProbeAim({ mu, onLaunch }: { mu: number; onLaunch: Props['onLaunch'] })
     const orbit = orbitFromState(start, v, mu);
     sampleOrbit(orbit, PATH_POINTS, EDGE, preview.geometry.attributes.position.array as Float32Array);
     preview.geometry.attributes.position.needsUpdate = true;
-    (preview.material as LineBasicMaterial).color.set(!orbit.bound ? '#ffb27a' : orbit.periapsis < STAR_RADIUS ? '#ff5a4a' : '#49d9ff');
+    (preview.material as LineBasicMaterial).color.set(hitsStar(orbit.bound, orbit.periapsis, orbit.inbound) ? '#ff5a4a' : orbit.bound ? '#49d9ff' : '#ffb27a');
     (arrow.geometry.attributes.position.array as Float32Array).set([...start.toArray(), ...tip.current.toArray()]);
     arrow.geometry.attributes.position.needsUpdate = true;
-    const ratio = v.length() / circularSpeed(Math.max(mu, 1e-6), start.length());
-    setCursor('place', `${describeOrbit(orbit.e, orbit.bound, orbit.periapsis)}, ${ratio.toFixed(2)} × circular`);
+    const path = describeOrbit(orbit.e, orbit.bound, orbit.periapsis, orbit.inbound);
+    setCursor('place', mu > 0 ? `${path}, ${(v.length() / circularSpeed(mu, start.length())).toFixed(2)} × circular` : path);
   };
 
   return (
@@ -443,7 +456,7 @@ function ProbeAim({ mu, onLaunch }: { mu: number; onLaunch: Props['onLaunch'] })
 function CameraRig({ view, registry, selected, controls }: { view: OrbitView; registry: RefObject<Registry>; selected: string; controls: RefObject<CameraControls | null> }) {
   const compact = useIsCompact();
   const reduced = useReducedMotion();
-  const ride = useRef({ angle: 0, settle: 0 }).current;
+  const ride = useRef({ angle: 0, at: new Vector3() }).current;
 
   useEffect(() => {
     const c = controls.current;
@@ -461,7 +474,6 @@ function CameraRig({ view, registry, selected, controls }: { view: OrbitView; re
       const { radius } = entry.spec;
       const d = Math.hypot(p.x, p.z);
       ride.angle = Math.atan2(p.x, p.z);
-      ride.settle = 0;
       // Behind the planet, a little to one side, with the star ahead.
       const back = radius * 5.5 + 1.1;
       const side = radius * 1.8 + 0.4;
@@ -476,7 +488,7 @@ function CameraRig({ view, registry, selected, controls }: { view: OrbitView; re
     const c = controls.current;
     const entry = registry.current.get(selected);
     if (!c || !entry || entry.state === 'fell' || entry.state === 'gone') return;
-    const p = entry.body.translation();
+    const p = drawnPosition(entry.body, ride.at);
     const angle = Math.atan2(p.x, p.z);
     let turn = angle - ride.angle;
     if (turn > Math.PI) turn -= Math.PI * 2;
@@ -485,6 +497,7 @@ function CameraRig({ view, registry, selected, controls }: { view: OrbitView; re
     // Turn with the planet, so the star stays ahead and the sky wheels round instead.
     void c.rotate(turn, 0, false);
     void c.moveTo(p.x, p.y, p.z, false);
+    c.update(1e-4); // Show it now. Its own turn in the frame has passed.
   });
   return null;
 }
@@ -511,26 +524,23 @@ export function OrbitsLabScene({ bodies, run, mu, rate, paused, mutual, areas, v
           const fresh = launchState(home.distance, home.angle, home.lean, mu, ratio);
           entry.body.setEnabled(true);
           entry.body.setTranslation(fresh.position, true);
-          entry.body.setLinvel(fresh.velocity, true);
+          entry.body.setLinvel(toEngine(fresh.position, fresh.velocity, mu, STEP), true);
         } else {
-          entry.body.setLinvel(withSpeed(entry.body.translation(), entry.body.linvel(), mu, ratio), true);
+          const at = entry.body.translation();
+          entry.body.setLinvel(toEngine(at, withSpeed(at, trueVelocity(entry.body, mu), mu, ratio), mu, STEP), true);
         }
         entry.state = 'bound';
       }
     },
-    zoom(factor) {
-      const c = controls.current;
-      if (c) void c.dollyTo(c.distance / factor, true);
-    },
+    zoom: (factor) => zoomBy(controls, factor),
   }));
 
   return (
     <>
       <CameraController controls={controls} minDistance={1.6} maxDistance={70} minPolarAngle={0.001} />
-      <CameraRig view={view} registry={registry} selected={selected} controls={controls} />
       <Sun radius={STAR_RADIUS} hot="#fff4dc" cool="#ffa24a" glow="#ff9d52" corona={6} />
       <Stars count={5200} inner={90} outer={190} size={1.9} />
-      <PhysicsWorld gravity={[0, 0, 0]} hz={240} paused={paused} timeScale={rate}>
+      <PhysicsWorld gravity={[0, 0, 0]} paused={paused} timeScale={rate}>
         <Gravity registry={registry} mu={mu} mutual={mutual} />
         {bodies.map((spec) => (
           <OrbitingBody key={`${run}-${spec.id}`} spec={spec} selected={spec.id === selected} registry={registry} mu={mu} aiming={aiming} label={view !== 'ride' && (spec.id === selected || (!compact && Boolean(spec.look)))} onSelect={onSelect} />
@@ -538,6 +548,8 @@ export function OrbitsLabScene({ bodies, run, mu, rate, paused, mutual, areas, v
         <EqualAreas registry={registry} id={selected} mu={mu} on={areas} run={run} />
         <Readings registry={registry} mu={mu} onLost={onLost} flash={flash} />
       </PhysicsWorld>
+      {/* After the physics, so riding along uses this frame's position. */}
+      <CameraRig view={view} registry={registry} selected={selected} controls={controls} />
       <Flash api={flash} />
       {aiming && <ProbeAim mu={mu} onLaunch={onLaunch} />}
       <Effects bloom={0.8} threshold={0.95} vignette={0.4} />

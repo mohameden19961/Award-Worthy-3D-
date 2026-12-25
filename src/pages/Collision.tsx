@@ -14,13 +14,14 @@ import { useHotkeys } from '@/hooks/useHotkeys';
 import { useIsCompact } from '@/hooks/useMediaQuery';
 import { fixed } from '@/lib/format';
 import { buildSetup, createPiece, MASS_RANGE, SIZE_RANGE, type PieceSpec, type SetupId, type ShapeId } from '@/physics/collisionSetups';
-import { CollisionLabScene, type CollisionLabHandle } from '@/scenes/CollisionLabScene';
-import { useApp } from '@/store/app';
+import { CollisionLabScene } from '@/scenes';
+import type { CollisionLabHandle } from '@/scenes/CollisionLabScene';
 import { useCollisionTelemetry } from '@/store/telemetry';
 import { asset } from '@/lib/asset';
 import styles from './Collision.module.css';
 
 const profile = ramp(1, 0.1);
+/** Most objects a visitor can add to a setup. */
 const EXTRA = 14;
 
 const SETUPS: ReadonlyArray<{ value: SetupId; label: string }> = [
@@ -61,7 +62,6 @@ function Tally() {
 export default function Collision() {
   const [params] = useSearchParams();
   const compact = useIsCompact();
-  const maxBodies = useApp((s) => s.budget.maxBodies);
   const scene = useRef<CollisionLabHandle>(null);
 
   const [setup, setSetup] = useState<SetupId>(() => {
@@ -86,8 +86,7 @@ export default function Collision() {
 
   const cradle = setup === 'cradle';
   const placed = pieces.filter((p) => p.tone === 'copper' && !p.striker).length;
-  const room = Math.max(EXTRA, maxBodies - 14);
-  const full = placed >= room;
+  const full = placed >= EXTRA;
 
   const next = useMemo(() => ({ shape, half: [size, size, size] as [number, number, number], tone: 'copper' as const }), [shape, size]);
 

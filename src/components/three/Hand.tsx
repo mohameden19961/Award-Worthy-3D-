@@ -3,6 +3,7 @@ import { useBeforePhysicsStep, useRapier, type RapierRigidBody } from '@react-th
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { BufferAttribute, BufferGeometry, Color, Line, LineBasicMaterial, Plane, Quaternion, Raycaster, Vector2, Vector3 } from 'three';
 import { useCursor } from '@/store/cursor';
+import { drawnPosition, drawnRotation } from './poses';
 
 /**
  * The visitor's hand, as a force.
@@ -220,7 +221,7 @@ export function Hand({ children, maxForce = 900, maxThrow = 26, paused = false, 
     const { body } = state;
     tether.visible = Boolean(body);
     if (!body || !world.getRigidBody(body.handle)) return;
-    const anchor = anchorOf(body);
+    const anchor = drawnPosition(body, state.anchor).add(state.arm.copy(state.local).applyQuaternion(drawnRotation(body, state.rotation)));
     const position = tether.geometry.attributes.position as BufferAttribute;
     position.setXYZ(0, anchor.x, anchor.y, anchor.z);
     position.setXYZ(1, state.target.x, state.target.y, state.target.z);

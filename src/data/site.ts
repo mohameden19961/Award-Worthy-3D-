@@ -9,7 +9,7 @@ export interface PageInfo {
   curtain: string;
   /** For search results and link previews. Fifty to 160 characters. */
   description: string;
-  /** The first screen needs the physics engine, so the loader waits for it. */
+  /** A laboratory. Nothing works before the physics engine does, so the loader waits for it. */
   physics?: boolean;
 }
 
@@ -22,7 +22,6 @@ export const PAGES = [
     title: `${SITE_NAME}. ${TAGLINE}`,
     curtain: 'Gravity Lab',
     description: 'An interactive 3D physics laboratory in your browser. Throw objects, bend gravity, launch planets and watch the laws of motion answer back in real time.',
-    physics: true,
   },
   {
     path: '/experiments',
@@ -68,7 +67,6 @@ export const PAGES = [
     title: 'Contact',
     curtain: 'Contact',
     description: 'Send Gravity Lab a question, a bug or an experiment you would like to see. The form is a demonstration and sends nothing.',
-    physics: true,
   },
 ] as const satisfies readonly PageInfo[];
 

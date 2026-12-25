@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { BallCollider, RigidBody, useBeforePhysicsStep, type RapierRigidBody } from '@react-three/rapier';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -22,12 +22,14 @@ import { Hand } from '@/components/three/Hand';
 import { createWells, Lattice, latticeHeight } from '@/components/three/Lattice';
 import { PhysicsWorld } from '@/components/three/PhysicsWorld';
 import { Planet, Sun, type PlanetLook } from '@/components/three/Planet';
+import { drawnPosition } from '@/components/three/poses';
 import { Stars } from '@/components/three/Stars';
 import { Studio } from '@/components/three/Studio';
 import { damp, TAU } from '@/lib/math';
 import { gravityAcceleration } from '@/physics/forces';
 import { circularSpeed, trueAnomaly } from '@/physics/kepler';
 import { vec } from '@/physics/vec';
+import { useApp } from '@/store/app';
 
 /* ------------------------------------------------------------------ Gravity */
 
@@ -46,6 +48,12 @@ function Marbles({ wells, heavy }: { wells: React.RefObject<{ list: ReturnType<t
   const bodies = useRef<Array<RapierRigidBody | null>>([]);
   const mesh = useRef<InstancedMesh>(null);
   const matrix = useMemo(() => new Matrix4(), []);
+  const at = useMemo(() => new Vector3(), []);
+
+  useLayoutEffect(() => {
+    MARBLES.forEach((m, i) => mesh.current?.setColorAt(i, new Color(m.color)));
+    if (mesh.current?.instanceColor) mesh.current.instanceColor.needsUpdate = true;
+  }, []);
 
   useBeforePhysicsStep((world) => {
     const h = world.timestep;
@@ -71,16 +79,14 @@ function Marbles({ wells, heavy }: { wells: React.RefObject<{ list: ReturnType<t
     if (!mesh.current) return;
     bodies.current.forEach((body, i) => {
       if (!body) return;
-      const p = body.translation();
+      const p = drawnPosition(body, at);
       const { size } = MARBLES[i];
       wells.current.list[i + 1].set(p.x, p.z, size * 0.7, size);
       const y = latticeHeight(wells.current.list, 1, p.x, p.z, SHEET.strength, SHEET.depth) + size;
       mesh.current!.setMatrixAt(i, matrix.makeScale(size, size, size).setPosition(p.x, y, p.z));
-      mesh.current!.setColorAt(i, new Color(MARBLES[i].color));
     });
     wells.current.count = MARBLES.length + 1;
     mesh.current.instanceMatrix.needsUpdate = true;
-    if (mesh.current.instanceColor) mesh.current.instanceColor.needsUpdate = true;
   });
 
   return (
@@ -117,6 +123,7 @@ export function GravityPreviewScene() {
   const tools = useMemo(() => ({ ray: new Raycaster(), plane: new Plane(new Vector3(0, 1, 0), 0), hit: new Vector3(), moved: false }), []);
   const camera = useThree((s) => s.camera);
   const gl = useThree((s) => s.gl);
+  const detail = useApp((s) => s.budget.sphere);
 
   useEffect(() => {
     const el = gl.domElement;
@@ -160,7 +167,7 @@ export function GravityPreviewScene() {
       <Studio intensity={0.9} />
       <Lattice wells={wells} size={44} lines={72} {...SHEET} />
       <mesh ref={heavy}>
-        <sphereGeometry args={[HEAVY.radius, 64, 48]} />
+        <sphereGeometry args={[HEAVY.radius, ...detail]} />
         <meshPhysicalMaterial color="#b9bdd2" metalness={1} roughness={0.12} clearcoat={1} />
       </mesh>
       <PhysicsWorld gravity={[0, 0, 0]} hz={60}>
@@ -181,6 +188,7 @@ export function GravityPreviewScene() {
 export function CollisionPreviewScene() {
   const { width, height } = useThree((s) => s.size);
   const camera = useThree((s) => s.camera);
+  const shadowMap = useApp((s) => Math.min(1024, s.budget.shadowMap));
   useEffect(() => {
     const wide = width / height > 1;
     camera.position.set(-3.6, 1.7, wide ? 9 : 13);
@@ -189,9 +197,9 @@ export function CollisionPreviewScene() {
   return (
     <>
       <ambientLight intensity={0.12} />
-      <spotLight position={[-5, 9, 6]} angle={0.42} penumbra={0.7} intensity={520} color="#f2f3ff" castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} />
+      <spotLight key={shadowMap} position={[-5, 9, 6]} angle={0.42} penumbra={0.7} intensity={520} color="#f2f3ff" castShadow shadow-mapSize={[shadowMap, shadowMap]} shadow-bias={-0.0004} />
       <Studio intensity={0.75} violet="#d8d4ff" />
-      <PhysicsWorld hz={240}>
+      <PhysicsWorld>
         <Hand maxForce={60} maxThrow={8}>
           <Cradle radius={0.44} length={2.75} rail={14} />
         </Hand>

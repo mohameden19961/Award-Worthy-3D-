@@ -54,7 +54,7 @@ function Ball({ specimen, radius, start, bodyRef }: { specimen: Specimen; radius
   const body = useRef<RapierRigidBody>(null);
   const setCursor = useCursor((s) => s.set);
   const tier = useApp((s) => s.tier);
-  const segments = tier === 'low' ? 36 : 64;
+  const detail = useApp((s) => s.budget.sphere);
   const mass = specimen.density * (4 / 3) * Math.PI * radius ** 3;
   const label = `${specimen.name}, ${specimen.density} g/cm³`;
 
@@ -85,8 +85,8 @@ function Ball({ specimen, radius, start, bodyRef }: { specimen: Specimen; radius
         }}
         onPointerOut={() => !hand.holding() && setCursor('look')}
       >
-        <sphereGeometry args={[radius, segments, segments]} />
-        <Material specimen={specimen} transmission={tier === 'high'} radius={radius} />
+        <sphereGeometry args={[radius, ...detail]} />
+        <Material specimen={specimen} transmission={tier === 'high' || tier === 'ultra'} radius={radius} />
       </mesh>
     </RigidBody>
   );
@@ -229,13 +229,14 @@ export function ShowcaseScene({ gravity, section, ref }: Props) {
     [starts],
   );
 
+  const shadowMap = useApp((s) => Math.min(1024, s.budget.shadowMap));
   const wall = 2;
   const edge = { friction: 0.6, restitution: 0.6, frictionCombineRule: CoefficientCombineRule.Average };
 
   return (
     <>
       <ambientLight intensity={0.25} color="#aab0ff" />
-      <directionalLight position={[-4, 9, 9]} intensity={2.6} color="#eef0ff" castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0005} shadow-normalBias={0.03}>
+      <directionalLight key={shadowMap} position={[-4, 9, 9]} intensity={2.6} color="#eef0ff" castShadow shadow-mapSize={[shadowMap, shadowMap]} shadow-bias={-0.0005} shadow-normalBias={0.03}>
         <orthographicCamera attach="shadow-camera" args={[-halfW - 2, halfW + 2, halfH + 2, -halfH - 2, 1, 30]} />
       </directionalLight>
       <pointLight position={[halfW, -halfH + 1, 5]} color="#8b7cff" intensity={40} distance={16} />

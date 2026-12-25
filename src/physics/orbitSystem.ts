@@ -1,4 +1,5 @@
 import type { PlanetLook } from '@/components/three/Planet';
+import { addMutualGravity, type Attractor } from './forces';
 import { circularSpeed } from './kepler';
 import type { Vec3 } from './vec';
 
@@ -121,6 +122,22 @@ export function launchState(distance: number, angle: number, lean: number, mu: n
 export const buildSystem = (mu: number, ratio: number): OrbitBody[] =>
   PLANETS.map(({ id, name, color, radius, share, look, distance, angle, lean }) => ({ id, name, color, radius, share, look, ...launchState(distance, angle, lean, mu, ratio) }));
 
+/**
+ * Acceleration of every body, written into `out`: the star's inverse-square pull and, with
+ * `mutual`, the pull of the bodies on each other. Masses are shares of the star's.
+ */
+export function orbitalAccelerations(bodies: readonly Attractor[], mu: number, mutual: boolean, out: Vec3[]): void {
+  for (let i = 0; i < bodies.length; i++) {
+    const { x, y, z } = bodies[i].position;
+    const r2 = x * x + y * y + z * z;
+    const k = r2 > 0 ? -mu / (r2 * Math.sqrt(r2)) : 0;
+    out[i].x = x * k;
+    out[i].y = y * k;
+    out[i].z = z * k;
+  }
+  if (mutual) addMutualGravity(bodies, mu, out);
+}
+
 let probes = 0;
 export const createProbe = (position: Vec3, velocity: Vec3): OrbitBody => {
   probes += 1;
@@ -141,10 +158,14 @@ export function withSpeed(position: Vec3, velocity: Vec3, mu: number, ratio: num
   return { x: t.x * k, y: t.y * k, z: t.z * k };
 }
 
+/** Whether the path, followed from here, ends in the star. A fast body can hit it on the way in. */
+export const hitsStar = (bound: boolean, periapsis: number, inbound: boolean) => periapsis < STAR_RADIUS && (bound || inbound);
+
 /** What to call the path a body is on. */
-export function describeOrbit(e: number, bound: boolean, periapsis: number): string {
+export function describeOrbit(e: number, bound: boolean, periapsis: number, inbound = false): string {
+  if (hitsStar(bound, periapsis, inbound)) return 'Falling in';
+  if (e === Infinity) return 'Straight line';
   if (!bound) return 'Escaping';
-  if (periapsis < STAR_RADIUS) return 'Falling in';
   if (e < 0.03) return 'Circle';
   return `Ellipse, e ${e.toFixed(2)}`;
 }

@@ -46,6 +46,7 @@ export function HeroScene() {
   const viewport = useThree((s) => s.viewport);
   const reduced = useReducedMotion();
   const particles = useApp((s) => s.budget.particles);
+  const shadowMap = useApp((s) => Math.min(1024, s.budget.shadowMap));
   const sphere = useRef<TidalSphereHandle>(null);
   const world = useRef<Group>(null);
   const light = useRef<PointLight>(null);
@@ -155,11 +156,12 @@ export function HeroScene() {
       <fog attach="fog" args={['#08090d', 11, 24]} />
       <ambientLight intensity={0.15} color="#9fa6ff" />
       <directionalLight
+        key={shadowMap}
         position={[-5, 7, 5]}
         intensity={2.4}
         color="#e6e8ff"
         castShadow
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={[shadowMap, shadowMap]}
         shadow-bias={-0.0006}
         shadow-normalBias={0.04}
       >

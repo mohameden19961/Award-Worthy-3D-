@@ -3,7 +3,7 @@ import { CanvasScene } from '@/components/three/CanvasScene';
 import { MassType, ramp, well, type MassProfile } from '@/components/ui/MassType';
 import { Reveal } from '@/components/ui/Reveal';
 import { EXPERIMENTS } from '@/data/experiments';
-import { CollisionPreviewScene, GravityPreviewScene, OrbitsPreviewScene } from '@/scenes/FeaturedScenes';
+import { CollisionPreviewScene, GravityPreviewScene, OrbitsPreviewScene } from '@/scenes';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import { asset } from '@/lib/asset';
 import styles from './Featured.module.css';

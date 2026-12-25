@@ -3,8 +3,10 @@ import { BallCollider, CoefficientCombineRule, RigidBody, useBeforePhysicsStep, 
 import { useMemo, useRef, type RefObject } from 'react';
 import { Quaternion, Vector3, type Mesh } from 'three';
 import { playImpact } from '@/lib/audio';
+import { useApp } from '@/store/app';
 import { useCursor } from '@/store/cursor';
 import { useHand } from './Hand';
+import { drawnPosition } from './poses';
 
 interface Props {
   position?: [number, number, number];
@@ -45,6 +47,7 @@ function Pendulum({
   const strings = useRef<Array<Mesh | null>>([]);
   const hand = useHand();
   const setCursor = useCursor((s) => s.set);
+  const detail = useApp((s) => s.budget.sphere);
   const tilt = raised ? -angle : 0;
 
   useRevoluteJoint(anchor as RefObject<RapierRigidBody>, bob as RefObject<RapierRigidBody>, [
@@ -65,18 +68,17 @@ function Pendulum({
     }
   });
 
-  const scratch = useMemo(() => ({ a: new Vector3(), b: new Vector3(), up: new Vector3(0, 1, 0), q: new Quaternion() }), []);
+  const scratch = useMemo(() => ({ a: new Vector3(), b: new Vector3(), dir: new Vector3(), up: new Vector3(0, 1, 0), q: new Quaternion() }), []);
   useFrame(() => {
-    const p = bob.current?.translation();
     const top = anchor.current?.translation();
-    if (!p || !top) return;
+    if (!bob.current || !top) return;
+    drawnPosition(bob.current, scratch.b);
     // Two strings in a V, as on the real thing. The V is what keeps the swing in one plane.
     strings.current.forEach((string, i) => {
       if (!string?.parent) return;
       scratch.a.set(top.x, top.y, top.z + (i ? 0.9 : -0.9));
-      scratch.b.set(p.x, p.y, p.z);
       const span = scratch.a.distanceTo(scratch.b) - radius * 0.9;
-      const dir = scratch.a.clone().sub(scratch.b).normalize();
+      const dir = scratch.dir.copy(scratch.a).sub(scratch.b).normalize();
       string.position.copy(scratch.a).addScaledVector(dir, -span / 2);
       string.parent.worldToLocal(string.position);
       string.quaternion.copy(scratch.q.setFromUnitVectors(scratch.up, dir));
@@ -118,7 +120,7 @@ function Pendulum({
           }}
           onPointerOut={() => !hand.holding() && setCursor('look')}
         >
-          <sphereGeometry args={[radius, 64, 48]} />
+          <sphereGeometry args={[radius, ...detail]} />
           <meshPhysicalMaterial color={color} metalness={1} roughness={0.06} />
         </mesh>
       </RigidBody>

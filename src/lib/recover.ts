@@ -6,7 +6,7 @@
 
 /** True when an error means that a piece of the site could not be fetched. Every browser words it differently. */
 export const isMissingFile = (error: unknown) =>
-  /dynamically imported module|importing a module script failed|unable to preload css|failed to load module script/i.test(error instanceof Error ? error.message : String(error));
+  /dynamically imported module|importing a module script failed|unable to preload css|failed to load module script|physics engine file is missing/i.test(error instanceof Error ? error.message : String(error));
 
 const KEY = 'gravity-lab:reloaded';
 /** A second failure within this time is not a stale tab, so reloading again would loop. */
