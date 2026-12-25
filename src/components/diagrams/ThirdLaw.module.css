@@ -1,0 +1,57 @@
+.figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.figure text {
+  font-size: 15px;
+  fill: var(--muted);
+}
+.grid {
+  stroke: var(--line);
+}
+.law {
+  stroke: var(--secondary);
+  stroke-width: 2;
+  opacity: 0.45;
+}
+.mark {
+  fill: var(--viz-potential);
+  stroke: var(--bg);
+  stroke-width: 2;
+  transition: r 0.2s, fill 0.2s;
+}
+.dot {
+  cursor: default;
+  outline: none;
+}
+.figure .name {
+  fill: var(--text-soft);
+  transition: fill 0.2s;
+}
+.dot[data-active='true'] .mark {
+  r: 10px;
+  fill: var(--secondary);
+}
+.figure .dot[data-active='true'] .name {
+  fill: var(--text);
+  font-weight: 650;
+}
+.dot:focus-visible .mark {
+  stroke: var(--text);
+}
+.figure figcaption {
+  margin-top: 20px;
+  max-width: 56ch;
+  min-height: 3em;
+  color: var(--text-soft);
+}
+.figure figcaption strong {
+  color: var(--text);
+}
+@media (max-width: 767px) {
+  .figure text {
+    font-size: 22px;
+  }
+}

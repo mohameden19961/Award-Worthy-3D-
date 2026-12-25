@@ -44,8 +44,13 @@ export interface OrbitReading {
   /** Speed relative to a circular orbit at this distance. */
   ratio: number;
   eccentricity: number;
+  periapsis: number;
   period: number;
   state: 'bound' | 'escaping' | 'gone' | 'fell';
 }
 
-export const useOrbitTelemetry = create<{ readings: Record<string, OrbitReading> }>(() => ({ readings: {} }));
+export const useOrbitTelemetry = create<{
+  readings: Record<string, OrbitReading>;
+  /** Areas of the last few wedges swept in equal times. */
+  areas: number[];
+}>(() => ({ readings: {}, areas: [] }));

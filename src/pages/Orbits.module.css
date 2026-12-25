@@ -1,0 +1,69 @@
+.current {
+  max-width: 34ch;
+  margin-bottom: 14px;
+  color: var(--text-soft);
+}
+.current strong {
+  color: var(--text);
+}
+.note {
+  margin-top: -10px;
+  font-size: var(--t-small);
+  line-height: 1.45;
+  color: var(--muted);
+}
+.bodies {
+  margin-inline: -10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.bodies li {
+  display: flex;
+  align-items: center;
+}
+.bodies button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 20px;
+  font-size: var(--t-small);
+  color: var(--text-soft);
+  text-align: left;
+  transition: background-color 0.2s, color 0.2s;
+}
+.bodies button:hover {
+  color: var(--text);
+}
+.bodies button[aria-pressed='true'] {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.bodies i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.bodies small {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.bodies .remove {
+  flex: 0 0 40px;
+  justify-content: center;
+  padding: 0;
+}
+dl.readings {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 14px 32px;
+}
+@media (max-width: 1023px) {
+  .current {
+    display: none;
+  }
+}

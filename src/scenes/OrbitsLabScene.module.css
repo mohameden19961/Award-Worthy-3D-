@@ -1,0 +1,15 @@
+.tag {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--text-soft);
+  white-space: nowrap;
+  text-shadow: 0 0 6px #08090d, 0 0 2px #08090d;
+  transition: opacity 0.3s;
+  user-select: none;
+}
+.tag[data-selected='true'] {
+  font-weight: 650;
+  color: var(--text);
+}
