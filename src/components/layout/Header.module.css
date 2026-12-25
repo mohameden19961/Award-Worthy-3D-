@@ -123,3 +123,8 @@
     display: none;
   }
 }
+@media (forced-colors: active) {
+  .header::before {
+    opacity: 1;
+  }
+}

@@ -1,6 +1,7 @@
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useImperativeHandle, useMemo, useRef, type Ref } from 'react';
 import { MeshPhysicalMaterial, Vector3, Vector4, type Mesh } from 'three';
+import { useAmbient } from '@/hooks/useMediaQuery';
 import { useApp } from '@/store/app';
 
 export interface TidalSphereHandle {
@@ -128,6 +129,7 @@ export function TidalSphere({ radius, ref, onPointerDown }: Props) {
     [sim],
   );
 
+  const ambient = useAmbient();
   useFrame((_, delta) => {
     const dt = Math.min(delta, 1 / 30);
     // An under-damped spring, so the surface sloshes past its target and settles.
@@ -137,7 +139,7 @@ export function TidalSphere({ radius, ref, onPointerDown }: Props) {
     sim.uniforms.uRipples.value.forEach((r) => {
       if (r.w >= 0) r.w += dt;
     });
-    if (mesh.current) mesh.current.rotation.y += dt * 0.04;
+    if (mesh.current) mesh.current.rotation.y += dt * 0.04 * ambient;
   });
 
   return (

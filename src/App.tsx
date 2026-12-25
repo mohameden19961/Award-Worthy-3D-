@@ -94,8 +94,12 @@ function Shell() {
 }
 
 export function App() {
+  const calm = useApp((s) => s.calm);
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-calm', calm);
+  }, [calm]);
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={calm ? 'always' : 'user'}>
       <Router>
         <Shell />
       </Router>

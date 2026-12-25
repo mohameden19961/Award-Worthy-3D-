@@ -58,3 +58,14 @@
     min-height: 44px;
   }
 }
+
+@media (forced-colors: active) {
+  .pill {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+  .option[data-active='true'] .text {
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}

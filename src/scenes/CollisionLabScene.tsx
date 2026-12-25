@@ -30,7 +30,7 @@ import {
   type Group,
   type Mesh,
 } from 'three';
-import { cameraLock, zoomBy } from '@/components/three/camera';
+import { cameraLock, turnBy, zoomBy, type CameraHandle } from '@/components/three/camera';
 import { CameraController } from '@/components/three/CameraController';
 import { Cradle } from '@/components/three/Cradle';
 import { Effects } from '@/components/three/Effects';
@@ -52,9 +52,8 @@ const STILL: Vec3 = { x: 0, y: 0, z: 0 };
 const WARM_RIM: [number, number, number] = [0.5, 0.27, 0.15];
 const SUBSTEP = 1 / PHYSICS_HZ / 6;
 
-export interface CollisionLabHandle {
+export interface CollisionLabHandle extends CameraHandle {
   launch: (speed: number) => void;
-  zoom: (factor: number) => void;
 }
 
 interface Props {
@@ -587,6 +586,7 @@ export function CollisionLabScene({ setup, pieces, run, restitution, friction, l
       striker.setAngvel({ x: 0, y: 0, z: -speed / y }, true);
     },
     zoom: (factor) => zoomBy(controls, factor),
+    turn: (angle) => turnBy(controls, angle),
   }));
 
   return (

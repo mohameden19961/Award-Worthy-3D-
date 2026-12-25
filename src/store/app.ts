@@ -17,12 +17,15 @@ interface AppState {
   /** The last measurement, taken while a scene is on screen. */
   frames: FrameReport | null;
   shortcuts: boolean;
+  /** Asked for less motion on this site. The system's own setting is separate. */
+  calm: boolean;
   sound: boolean;
   /** The small-screen menu covers the page. */
   menuOpen: boolean;
   setReady: () => void;
   setQuality: (quality: Choice) => void;
   setShortcuts: (on: boolean) => void;
+  setCalm: (on: boolean) => void;
   toggleSound: () => void;
   setMenu: (open: boolean) => void;
 }
@@ -44,6 +47,7 @@ export const useApp = create<AppState>((set, get) => ({
   budget: BUDGETS[tier],
   frames: null,
   shortcuts: saved.shortcuts,
+  calm: saved.calm,
   sound: false,
   menuOpen: false,
   setReady: () => set({ ready: true }),
@@ -56,6 +60,10 @@ export const useApp = create<AppState>((set, get) => ({
   setShortcuts: (shortcuts) => {
     set({ shortcuts });
     saveSettings({ ...loadSettings(), shortcuts });
+  },
+  setCalm: (calm) => {
+    set({ calm });
+    saveSettings({ ...loadSettings(), calm });
   },
   toggleSound: () => set({ sound: !get().sound }),
   setMenu: (menuOpen) => set({ menuOpen }),

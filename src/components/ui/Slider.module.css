@@ -122,3 +122,21 @@
     height: 32px;
   }
 }
+
+@media (forced-colors: active) {
+  .track::before {
+    background: GrayText;
+  }
+  .track::after {
+    background: Highlight;
+  }
+  .track input {
+    forced-color-adjust: none;
+  }
+  .track input::-webkit-slider-thumb {
+    background: ButtonText;
+  }
+  .track input::-moz-range-thumb {
+    background: ButtonText;
+  }
+}

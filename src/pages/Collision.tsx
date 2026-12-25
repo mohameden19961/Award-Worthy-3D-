@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router';
 import { CollisionDiagram } from '@/components/diagrams/CollisionDiagram';
 import { EnergyChart } from '@/components/labs/EnergyChart';
 import { Explain, LabLayout, Readout } from '@/components/labs/LabLayout';
+import { ViewButtons } from '@/components/labs/ViewButtons';
 import { CanvasScene } from '@/components/three/CanvasScene';
 import { Button } from '@/components/ui/Button';
 import { ramp } from '@/components/ui/MassType';
@@ -270,6 +271,7 @@ export default function Collision() {
               </fieldset>
             </>
           )}
+          <ViewButtons scene={scene} />
           {compact && <EnergyChart />}
         </>
       }

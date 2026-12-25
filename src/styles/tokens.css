@@ -20,6 +20,8 @@
   --text: #f4f4f8;
   --text-soft: #c6c8d6;
   --muted: #9295a5;
+  /* Small text straight on a 3D scene, which can be as light as the Earth's sky. */
+  --on-scene: #e4e6f1;
   /* Reserved for energy leaving a system as heat, and for errors. */
   --heat: #ffb27a;
   --danger: #ff8b94;

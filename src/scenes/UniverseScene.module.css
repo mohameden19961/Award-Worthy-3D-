@@ -5,7 +5,9 @@
   line-height: 1;
   color: var(--text);
   white-space: nowrap;
-  text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg);
+  /* A veil, not a shadow: names must stay readable in front of the Sun. */
+  padding: 4px 7px;
+  background: rgb(var(--bg-rgb) / 0.66);
   user-select: none;
 }
 @media (max-width: 767px) {

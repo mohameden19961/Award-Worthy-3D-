@@ -3,6 +3,7 @@ import { SlidersHorizontal } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Segmented } from '@/components/ui/Segmented';
 import { Toggle } from '@/components/ui/Toggle';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import type { Choice, Tier } from '@/lib/quality';
 import { useApp } from '@/store/app';
 import styles from './Settings.module.css';
@@ -36,7 +37,8 @@ export function Settings() {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const { quality, setQuality, shortcuts, setShortcuts, sound, toggleSound } = useApp();
+  const { quality, setQuality, shortcuts, setShortcuts, calm, setCalm, sound, toggleSound } = useApp();
+  const system = useMediaQuery('(prefers-reduced-motion: reduce)');
 
   useEffect(() => {
     if (!open) return;
@@ -77,6 +79,7 @@ export function Settings() {
             <div className={styles.report}>
               <PictureReport />
             </div>
+            <Toggle label={system ? 'Less motion (on in your system)' : 'Less motion'} checked={calm || system} onChange={setCalm} />
             <Toggle label="Impact sounds" checked={sound} onChange={toggleSound} />
             <Toggle label="Single-key shortcuts in the labs" checked={shortcuts} onChange={setShortcuts} />
           </motion.div>

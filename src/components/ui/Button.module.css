@@ -95,3 +95,9 @@
     background: rgba(24, 27, 37, 0.7);
   }
 }
+
+@media (forced-colors: active) {
+  .button {
+    border: 1px solid ButtonText;
+  }
+}

@@ -2,6 +2,7 @@ import gsap from 'gsap';
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { LetterWorld } from '@/physics/letterWorld';
 import { preloadRapier } from '@/physics/rapier';
+import { lessMotion } from '@/hooks/useMediaQuery';
 
 /**
  * Turns a heading's glyphs into rigid bodies on demand, and back into a heading.
@@ -23,7 +24,7 @@ export function useLooseLetters(stage: RefObject<HTMLElement | null>, gravity: n
 
   const restore = useCallback(() => {
     stop();
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = lessMotion();
     gsap.to(glyphs(), { x: 0, y: 0, rotation: 0, duration: reduced ? 0 : 1.1, ease: 'back.out(1.3)', stagger: 0.012, clearProps: 'transform' });
     setLoose(false);
   }, [glyphs, stop]);

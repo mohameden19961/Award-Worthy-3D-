@@ -3,7 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { ThirdLaw } from '@/components/diagrams/ThirdLaw';
 import { Explain, LabLayout, Readout } from '@/components/labs/LabLayout';
+import { ViewButtons } from '@/components/labs/ViewButtons';
 import { CanvasScene } from '@/components/three/CanvasScene';
+import { Button } from '@/components/ui/Button';
 import { well } from '@/components/ui/MassType';
 import { Segmented } from '@/components/ui/Segmented';
 import { Slider } from '@/components/ui/Slider';
@@ -271,7 +273,10 @@ export default function Orbits() {
       }
       controls={
         <>
-          <Segmented legend="View" options={VIEWS} value={view} onChange={setView} columns={2} />
+          <div>
+            <Segmented legend="View" options={VIEWS} value={view} onChange={setView} columns={2} />
+            <ViewButtons scene={scene} />
+          </div>
           <Slider
             label="Orbital speed"
             value={ratio}
@@ -287,6 +292,9 @@ export default function Orbits() {
             hint="Sets the sideways speed now, as a multiple of what a circular orbit needs at that distance."
           />
           <p className={styles.note}>{speedNote}</p>
+          <Button onClick={launchHere} icon={Rocket} variant="outline" size="sm" disabled={full}>
+            {full ? 'Eight probes is the limit' : 'Launch a probe at this speed'}
+          </Button>
           <Segmented
             legend="Apply speed to"
             options={[

@@ -2,6 +2,7 @@ import { ArrowUpRight, ChevronLeft, ChevronRight, Plus, Snail, Trash2 } from 'lu
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Explain, LabLayout, Readout } from '@/components/labs/LabLayout';
+import { PushButtons, ViewButtons } from '@/components/labs/ViewButtons';
 import { CanvasScene } from '@/components/three/CanvasScene';
 import { Segmented } from '@/components/ui/Segmented';
 import { Slider } from '@/components/ui/Slider';
@@ -187,7 +188,8 @@ export default function Gravity() {
     setSpoken(`Sphere ${to + 1} of ${bodies.length} picked, ${bodies[to].mass.toFixed(1)} kilograms.`);
   };
 
-  const nudge = (direction: [number, number, number]) => () => picked && scene.current?.nudge(picked.id, direction);
+  const push = (direction: [number, number, number]) => picked && scene.current?.nudge(picked.id, direction);
+  const nudge = (direction: [number, number, number]) => () => push(direction);
   const togglePause = () => setPaused((v) => !v);
   const reset = () => start(study, world, gravity);
 
@@ -313,9 +315,15 @@ export default function Gravity() {
               <ArrowUpRight size={18} />
             </button>
           </div>
-          {picked && <SelectedReadout />}
+          {picked && (
+            <>
+              <PushButtons onPush={push} />
+              <SelectedReadout />
+            </>
+          )}
           <Segmented legend="Study" options={STUDIES} value={study} onChange={changeStudy} columns={2} />
           {study === 'drop' && <Landings key={run} />}
+          <ViewButtons scene={scene} />
         </>
       }
     >

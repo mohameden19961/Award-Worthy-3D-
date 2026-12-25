@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Color, ConeGeometry, DoubleSide, FrontSide, ShaderMaterial, Vector3, type Group, type Mesh } from 'three';
+import { useAmbient } from '@/hooks/useMediaQuery';
 import { mulberry32, TAU } from '@/lib/math';
 import { beamFragment, beamVertex, blackHoleFragment, blackHoleVertex, galaxyDiskFragment, galaxyDiskVertex, galaxyFragment, galaxyVertex } from '@/shaders/blackhole';
 import { useApp } from '@/store/app';
@@ -31,9 +32,10 @@ export function BlackHole({ radius, tilt = 0.16 }: { radius: number; tilt?: numb
     [steps, eye],
   );
   useEffect(() => () => material.dispose(), [material]);
+  const ambient = useAmbient();
   useFrame(({ camera }, delta) => {
     if (!mesh.current) return;
-    material.uniforms.uTime.value += Math.min(delta, 0.05);
+    material.uniforms.uTime.value += Math.min(delta, 0.05) * ambient;
     mesh.current.worldToLocal(eye.copy(camera.position));
   });
   return (
@@ -85,9 +87,10 @@ export function Pulsar({ radius }: { radius: number }) {
     },
     [beam, cone, field],
   );
+  const ambient = useAmbient();
   useFrame((_, delta) => {
     // 11.2 turns a second in reality. Forty times slower here, both to see it and to avoid a strobe.
-    if (spin.current) spin.current.rotation.y += Math.min(delta, 0.05) * (11.2 / 40) * TAU;
+    if (spin.current) spin.current.rotation.y += Math.min(delta, 0.05) * (11.2 / 40) * TAU * ambient;
   });
   return (
     <group rotation={[0.25, 0, -0.2]}>
@@ -176,8 +179,9 @@ export function Galaxy({ radius, count = 42000 }: { radius: number; count?: numb
     },
     [material, glow],
   );
+  const ambient = useAmbient();
   useFrame((_, delta) => {
-    if (group.current) group.current.rotation.y -= Math.min(delta, 0.05) * 0.018;
+    if (group.current) group.current.rotation.y -= Math.min(delta, 0.05) * 0.018 * ambient;
   });
   return (
     <group rotation={[1.02, 0, 0.5]} scale={radius}>

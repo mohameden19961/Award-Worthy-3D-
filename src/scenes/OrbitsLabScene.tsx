@@ -3,7 +3,7 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { BallCollider, RigidBody, useAfterPhysicsStep, useBeforePhysicsStep, type RapierRigidBody } from '@react-three/rapier';
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref, type RefObject } from 'react';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, NormalBlending, Vector3, type Group } from 'three';
-import { zoomBy } from '@/components/three/camera';
+import { turnBy, zoomBy, type CameraHandle } from '@/components/three/camera';
 import { CameraController } from '@/components/three/CameraController';
 import { Effects } from '@/components/three/Effects';
 import { PHYSICS_HZ, PhysicsWorld } from '@/components/three/PhysicsWorld';
@@ -23,12 +23,11 @@ import styles from './OrbitsLabScene.module.css';
 
 export type OrbitView = 'free' | 'top' | 'edge' | 'ride';
 
-export interface OrbitsLabHandle {
+export interface OrbitsLabHandle extends CameraHandle {
   /** Gives bodies a new sideways speed, as a multiple of circular speed. Lost planets start over. */
   setSpeed: (ratio: number, id: string | null) => void;
   /** Where a body is and how it moves right now, so that it can be put back later. */
   motion: (id: string) => { position: Vec3; velocity: Vec3 } | null;
-  zoom: (factor: number) => void;
 }
 
 interface Props {
@@ -542,6 +541,7 @@ export function OrbitsLabScene({ bodies, run, mu, rate, paused, mutual, areas, v
       return { position: { x, y, z }, velocity: trueVelocity(body, mu) };
     },
     zoom: (factor) => zoomBy(controls, factor),
+    turn: (angle) => turnBy(controls, angle),
   }));
 
   return (

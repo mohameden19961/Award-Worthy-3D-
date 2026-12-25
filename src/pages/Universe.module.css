@@ -377,3 +377,35 @@
     font-size: clamp(2.75rem, 14vw, 6rem);
   }
 }
+/* A phone on its side: the text stands beside the object, and nothing lies below the fold. */
+@media (max-height: 540px) and (max-width: 1023px) {
+  .stage {
+    min-height: 320px;
+  }
+  .panel[data-open='false'] .title {
+    font-size: 3rem;
+  }
+  .intro p {
+    display: none; /* It would cover the objects. The table below the scene says the same. */
+  }
+  .panel[data-open='true'] {
+    top: calc(var(--header-h) - 4px);
+    right: auto;
+    bottom: 68px;
+    width: 46%;
+    max-height: none;
+    padding: 4px 12px 12px var(--gutter);
+    background: linear-gradient(90deg, rgb(var(--bg-rgb) / 0.86) 80%, transparent);
+  }
+  .name {
+    font-size: 2rem;
+  }
+  .stops {
+    bottom: 12px;
+  }
+  .tools {
+    top: auto;
+    bottom: 68px;
+    flex-direction: row;
+  }
+}

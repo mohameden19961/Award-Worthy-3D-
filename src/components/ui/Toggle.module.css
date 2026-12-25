@@ -42,3 +42,19 @@
     min-height: 44px;
   }
 }
+
+@media (forced-colors: active) {
+  .rail {
+    border: 1px solid ButtonText;
+  }
+  .ball {
+    top: 3px;
+    background: ButtonText;
+  }
+  .toggle[aria-checked='true'] .rail {
+    background: Highlight;
+  }
+  .toggle[aria-checked='true'] .ball {
+    background: HighlightText;
+  }
+}

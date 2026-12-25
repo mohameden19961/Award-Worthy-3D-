@@ -2,6 +2,7 @@ import type { CameraControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useImperativeHandle, useMemo, useRef, type Ref } from 'react';
 import { BufferGeometry, CatmullRomCurve3, Line, LineDashedMaterial, Vector3, type Group } from 'three';
+import { turnBy, zoomBy, type CameraHandle } from '@/components/three/camera';
 import { CameraController } from '@/components/three/CameraController';
 import { BlackHole, Galaxy, Pulsar } from '@/components/three/DeepSky';
 import { Effects } from '@/components/three/Effects';
@@ -14,9 +15,7 @@ import { damp } from '@/lib/math';
 import { useCursor } from '@/store/cursor';
 import styles from './UniverseScene.module.css';
 
-export interface UniverseHandle {
-  zoom: (factor: number) => void;
-}
+export type UniverseHandle = CameraHandle;
 
 interface Props {
   selected: ObjectId | null;
@@ -146,10 +145,8 @@ export function UniverseScene({ selected, panel, onSelect, ref }: Props) {
   }, [selected, panel, aspect, reduced]);
 
   useImperativeHandle(ref, () => ({
-    zoom(factor) {
-      const c = controls.current;
-      if (c) void c.dollyTo(c.distance / factor, true);
-    },
+    zoom: (factor) => zoomBy(controls, factor),
+    turn: (angle) => turnBy(controls, angle),
   }));
 
   const current = UNIVERSE.find((o) => o.id === selected);

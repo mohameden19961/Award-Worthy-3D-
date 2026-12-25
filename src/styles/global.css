@@ -201,3 +201,13 @@ h1:focus {
     scroll-behavior: auto !important;
   }
 }
+/* The same, switched on in this site's settings. */
+:root[data-calm] *,
+:root[data-calm] *::before,
+:root[data-calm] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}

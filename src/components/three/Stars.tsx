@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, ShaderMaterial, Vector3 } from 'three';
+import { useAmbient } from '@/hooks/useMediaQuery';
 import { mulberry32 } from '@/lib/math';
 import { useApp } from '@/store/app';
 
@@ -118,10 +119,11 @@ export function Stars({ count, inner = 14, outer = 60, size = 1, seed = 7, lens,
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);
 
+  const ambient = useAmbient();
   useFrame((_, delta) => {
     const u = material.uniforms;
     u.uPixel.value = dpr;
-    u.uTime.value += delta;
+    u.uTime.value += delta * ambient;
     u.uOpacity.value = opacity;
     if (lens) {
       u.uLens.value.fromArray(lens.position);

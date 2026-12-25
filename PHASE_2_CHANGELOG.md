@@ -54,3 +54,18 @@ One existing test changed: the check that internal forces cancel now calls the n
 - **Buttons keep the keyboard's place.** Buttons that become unavailable after use stay focusable, so focus no longer drops to the top of the page.
 - **Focus rings follow the shape** they surround, everywhere.
 - **On phones and tablets,** a link no longer shows through the open instrument panel, and messages appear above it.
+
+## Stage 5. Accessibility
+
+Automated tools had found one rule to fix. Checking by hand and by measurement found more.
+
+- **Everything a drag or pinch does has a button.** Turn and zoom the camera in all three labs and in the universe, push the picked sphere in four directions, launch a probe at the chosen speed. Before, pinching was the only way to zoom on a phone.
+- **Labs report what happens (`X4`):** landing times of a finished drop test, the outcome of a launch once everything rests, which body was picked, which bodies were lost.
+- **Look back in the energy chart and change the previews from the keyboard (`X6`).** Both are real sliders under the picture, so touch and screen readers get them too.
+- **Slider marks are 24 px high (`X3`).**
+- **Less motion.** A switch in Settings, beside the system preference. It also stills what moves by itself: the hero's orbiting objects, the previews, spinning planets and twinkling stars.
+- **Contrast on 3D scenes, measured from pixels.** Labels in the labs had 2.8:1 against the blue sky and planet names 2:1 in front of the Sun. They now pass 4.5:1 in every view measured.
+- **High-contrast themes.** Slider handles, switches and selected options disappeared in forced colours. They are drawn with system colours now.
+- **Phones held sideways.** The labs and the universe were taller than the screen while the canvas took every swipe, so their controls could not be reached. The layout now fits.
+- **The scene no longer turns black behind the open panel on phones.** Chromium stopped showing the canvas once an opaque panel covered most of it. This was already so in Phase 1.
+- **Buttons in the instrument panel keep their height** instead of being squeezed when the panel is full.

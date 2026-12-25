@@ -25,6 +25,7 @@ import { Planet, Sun, type PlanetLook } from '@/components/three/Planet';
 import { drawnPosition } from '@/components/three/poses';
 import { Stars } from '@/components/three/Stars';
 import { Studio } from '@/components/three/Studio';
+import { useAmbient } from '@/hooks/useMediaQuery';
 import { damp, TAU } from '@/lib/math';
 import { gravityAcceleration } from '@/physics/forces';
 import { circularSpeed, trueAnomaly } from '@/physics/kepler';
@@ -137,10 +138,11 @@ export function GravityPreviewScene() {
     };
   }, [gl, tools]);
 
+  const ambient = useAmbient();
   useFrame(({ pointer, clock, size }, delta) => {
     const dt = Math.min(delta, 0.05);
     const portrait = size.width < size.height;
-    const t = clock.elapsedTime * 0.22;
+    const t = clock.elapsedTime * 0.22 * ambient;
     let x = (portrait ? 0 : 3.2) + Math.sin(t) * 1.8;
     let z = Math.sin(t * 1.7) * 1.4;
     if (tools.moved) {
@@ -170,7 +172,7 @@ export function GravityPreviewScene() {
         <sphereGeometry args={[HEAVY.radius, ...detail]} />
         <meshPhysicalMaterial color="#b9bdd2" metalness={1} roughness={0.12} clearcoat={1} />
       </mesh>
-      <PhysicsWorld gravity={[0, 0, 0]} hz={60}>
+      <PhysicsWorld gravity={[0, 0, 0]} hz={60} paused={ambient === 0}>
         <RigidBody ref={collider} type="kinematicPosition">
           <BallCollider args={[HEAVY.radius]} />
         </RigidBody>
@@ -261,9 +263,10 @@ function KeplerWorld({ world }: { world: (typeof WORLDS)[number] }) {
   );
 
   const scratch = useMemo(() => new Vector3(), []);
+  const ambient = useAmbient();
   useFrame(({ clock }) => {
     const n = Math.sqrt(MU / a ** 3);
-    const mean = m0 + clock.elapsedTime * n;
+    const mean = m0 + clock.elapsedTime * n * ambient;
     if (group.current) place(mean, group.current.position);
     if (!wedge.current) return;
     const position = sector.attributes.position as BufferAttribute;

@@ -35,7 +35,7 @@
 }
 .readout dt {
   font-size: var(--t-small);
-  color: var(--muted);
+  color: var(--on-scene);
 }
 .readout dd {
   margin: 0;
@@ -48,7 +48,7 @@
   margin-left: 4px;
   font-size: var(--t-small);
   font-weight: 450;
-  color: var(--text-soft);
+  color: var(--on-scene);
 }
 
 .offline {
@@ -148,6 +148,9 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
+.controls > * {
+  flex-shrink: 0;
+}
 .controls[hidden] {
   display: none;
 }
@@ -222,7 +225,7 @@
 .hint {
   max-width: 34rem;
   font-size: var(--t-small);
-  color: var(--text-soft);
+  color: var(--on-scene);
 }
 .hint a {
   display: inline-block;
@@ -389,6 +392,8 @@
     right: 0;
     width: auto;
     max-height: 62%;
+    /* Not quite opaque. Chromium stops showing a live canvas once an opaque box covers most of it. */
+    background: rgb(17 19 26 / 0.97);
     box-shadow: inset 0 1px 0 var(--line);
   }
   .panel[data-open='false'] .transport {
@@ -440,5 +445,50 @@
   .offline {
     top: auto;
     bottom: 96px;
+  }
+}
+
+@media (forced-colors: active) {
+  .play,
+  .round,
+  .panel {
+    border: 1px solid ButtonText;
+  }
+  .round[aria-pressed='true'] {
+    border: 4px solid Highlight;
+  }
+}
+/* A phone on its side. The canvas takes every swipe, so nothing may lie below the fold. */
+@media (max-height: 540px) and (max-width: 1023px) {
+  .stage {
+    min-height: 320px;
+  }
+  .heading {
+    top: calc(var(--header-h) - 6px);
+    right: 50%;
+  }
+  .heading h1 {
+    font-size: 1.75rem;
+  }
+  .readouts {
+    margin-top: 6px;
+  }
+  .panel {
+    left: auto;
+    width: min(400px, 50%);
+    max-height: calc(100% - var(--header-h));
+    box-shadow: var(--edge);
+  }
+  .transport,
+  .controls {
+    padding-inline: 16px;
+  }
+  .foot,
+  .panel[data-open='true'] ~ .foot {
+    right: calc(min(400px, 50%) + 12px);
+    bottom: 12px;
+  }
+  .hint p {
+    display: none;
   }
 }

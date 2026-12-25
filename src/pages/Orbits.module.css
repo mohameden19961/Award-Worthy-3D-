@@ -67,3 +67,8 @@ dl.readings {
     display: none;
   }
 }
+@media (max-height: 540px) and (max-width: 1023px) {
+  dl.readings {
+    gap: 4px 20px;
+  }
+}

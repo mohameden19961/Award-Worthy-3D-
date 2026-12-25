@@ -32,7 +32,7 @@ import {
   type Mesh,
   type Raycaster,
 } from 'three';
-import { cameraLock, zoomBy } from '@/components/three/camera';
+import { cameraLock, turnBy, zoomBy, type CameraHandle } from '@/components/three/camera';
 import { CameraController } from '@/components/three/CameraController';
 import { Effects } from '@/components/three/Effects';
 import { Hand, useHand } from '@/components/three/Hand';
@@ -74,11 +74,10 @@ interface Entry {
 type Registry = Map<number, Entry>;
 const RegistryContext = createContext<RefObject<Registry> | null>(null);
 
-export interface GravityLabHandle {
+export interface GravityLabHandle extends CameraHandle {
   nudge: (id: number, direction: [number, number, number]) => void;
   /** Where a sphere is and how it moves right now, so that it can be put back later. */
   motion: (id: number) => Pick<BodySpec, 'position' | 'velocity'> | null;
-  zoom: (factor: number) => void;
 }
 
 interface Props {
@@ -629,6 +628,7 @@ export function GravityLabScene({ world, gravity, bodies, run, selected, paused,
         return { position: [p.x, p.y, p.z], velocity: [v.x, v.y, v.z] };
       },
       zoom: (factor) => zoomBy(controls, factor),
+      turn: (angle) => turnBy(controls, angle),
     }),
     [],
   );

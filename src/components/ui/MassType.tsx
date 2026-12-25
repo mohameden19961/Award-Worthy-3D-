@@ -2,6 +2,7 @@ import { createElement, useEffect, useLayoutEffect, useMemo, useRef } from 'reac
 import { clamp } from '@/lib/math';
 import { useApp } from '@/store/app';
 import styles from './MassType.module.css';
+import { lessMotion } from '@/hooks/useMediaQuery';
 
 /**
  * Type with mass.
@@ -99,7 +100,7 @@ export function MassType({
   useEffect(() => {
     const container = root.current;
     if (!container) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = lessMotion();
     const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
     const lineEls = Array.from(container.querySelectorAll<HTMLElement>('[data-line]'));

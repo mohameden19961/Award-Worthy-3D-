@@ -42,7 +42,7 @@
 }
 .loading p {
   font-size: var(--t-control);
-  color: var(--text-soft);
+  color: var(--on-scene);
   opacity: 0;
   animation: appear 0.4s 1.6s forwards;
 }

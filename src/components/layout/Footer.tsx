@@ -5,6 +5,7 @@ import { EXPERIMENT_NAV, LAB_NAV, PRIMARY_NAV, SOCIAL_LINKS } from '@/data/navig
 import { useApp } from '@/store/app';
 import styles from './Footer.module.css';
 import { TransitionLink } from './PageTransition';
+import { lessMotion } from '@/hooks/useMediaQuery';
 
 const profile = ramp(-0.75, 0.75);
 
@@ -13,7 +14,7 @@ export function Footer() {
   const launch = useRef<HTMLSpanElement>(null);
 
   const toTop = () => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = lessMotion();
     if (!reduced) {
       launch.current?.animate(
         [{ transform: 'none' }, { transform: 'translateY(5px)', offset: 0.2 }, { transform: 'translateY(-120px)', opacity: 0, offset: 0.7 }, { transform: 'translateY(30px)', opacity: 0, offset: 0.71 }, { transform: 'none', opacity: 1 }],

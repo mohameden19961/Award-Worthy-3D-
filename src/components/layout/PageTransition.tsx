@@ -15,6 +15,7 @@ import { flushSync } from 'react-dom';
 import { useHref, useLocation, useNavigate } from 'react-router';
 import { matchRoute } from '@/routes';
 import styles from './PageTransition.module.css';
+import { lessMotion } from '@/hooks/useMediaQuery';
 
 interface TransitionApi {
   go: (to: string) => void;
@@ -25,7 +26,6 @@ export const useTransitionNavigate = () => useContext(TransitionContext).go;
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 const pathOf = (to: string | null) => (to ?? '').split(/[?#]/)[0];
-const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 type Shape = SVGPathElement | null;
 
@@ -87,7 +87,7 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
     const el = root.current;
     try {
       while (wanted.current !== null) {
-        const animate = el !== null && !prefersReducedMotion();
+        const animate = el !== null && !lessMotion();
         setName(matchRoute(pathOf(wanted.current)).curtain);
         if (animate) await cover(el, sheet.current, hem.current);
 
@@ -129,7 +129,7 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
         return;
       }
       const hash = to.split('#')[1];
-      const behavior = prefersReducedMotion() ? 'instant' : 'smooth';
+      const behavior = lessMotion() ? 'instant' : 'smooth';
       flushSync(() => navigate(to));
       if (hash) document.getElementById(hash)?.scrollIntoView({ behavior });
       else if (!to.includes('?')) window.scrollTo({ top: 0, behavior });

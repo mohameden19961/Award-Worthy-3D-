@@ -3,9 +3,11 @@
   font-size: var(--t-small);
   font-weight: 500;
   line-height: 1;
-  color: var(--text-soft);
+  color: var(--on-scene);
   white-space: nowrap;
-  text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg);
+  /* A veil, not a shadow: names must stay readable in front of the Sun. */
+  padding: 4px 7px;
+  background: rgb(var(--bg-rgb) / 0.66);
   transition: opacity var(--quick);
   user-select: none;
 }
