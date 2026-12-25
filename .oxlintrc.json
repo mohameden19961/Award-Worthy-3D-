@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "jsx-a11y", "typescript", "import", "unicorn", "oxc"],
+  "categories": { "correctness": "error" },
+  "env": { "browser": true, "es2024": true },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "import/no-cycle": "error",
+    "no-console": ["error", { "allow": ["warn", "error"] }],
+
+    // Rules for the React Compiler, which this project does not use. Three.js objects are
+    // mutable by design and are written inside the frame loop, outside of React's render.
+    "react/immutability": "off",
+    "react/refs": "off",
+    "react/purity": "off",
+    "react/preserve-manual-memoization": "off",
+    "react/set-state-in-effect": "off",
+    "react/exhaustive-effect-dependencies": "off",
+    "react/memo-dependencies": "off",
+
+    // A canvas or an inline SVG has no native image, status or group element to swap for.
+    "jsx-a11y/prefer-tag-over-role": "off",
+    // The comparison table scrolls sideways, so it must be reachable by keyboard.
+    "jsx-a11y/no-noninteractive-tabindex": ["error", { "roles": ["tabpanel", "region"], "tags": [] }]
+  },
+  "ignorePatterns": ["dist", "node_modules"]
+}

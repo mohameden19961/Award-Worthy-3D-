@@ -2,12 +2,14 @@ import { ArrowUp, ArrowUpRight } from 'lucide-react';
 import { useRef } from 'react';
 import { MassType, ramp } from '@/components/ui/MassType';
 import { EXPERIMENT_NAV, LAB_NAV, PRIMARY_NAV, SOCIAL_LINKS } from '@/data/navigation';
+import { useApp } from '@/store/app';
 import styles from './Footer.module.css';
 import { TransitionLink } from './PageTransition';
 
 const profile = ramp(-0.75, 0.75);
 
 export function Footer() {
+  const menuOpen = useApp((s) => s.menuOpen);
   const launch = useRef<HTMLSpanElement>(null);
 
   const toTop = () => {
@@ -23,7 +25,7 @@ export function Footer() {
   };
 
   return (
-    <footer className={styles.footer}>
+    <footer className={styles.footer} inert={menuOpen}>
       <div className="wrap">
         <div className={styles.top}>
           <p className={styles.tagline}>Explore the laws of another dimension.</p>

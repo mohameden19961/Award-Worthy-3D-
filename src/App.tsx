@@ -1,12 +1,13 @@
 import { MotionConfig } from 'framer-motion';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { BrowserRouter, HashRouter, Route, Routes, useLocation } from 'react-router';
 import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
 import { TransitionProvider } from '@/components/layout/PageTransition';
 import { PageErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { GraphicsNotice } from '@/components/ui/GraphicsNotice';
-import { LoadingScreen } from '@/components/ui/LoadingScreen';
+import { LoadingScreen, PageLoading } from '@/components/ui/LoadingScreen';
+import { documentTitle } from '@/data/site';
 import { preloadRapier } from '@/physics/rapier';
 import { matchRoute, NOT_FOUND, ROUTES } from '@/routes';
 import { useApp } from '@/store/app';
@@ -23,9 +24,10 @@ function Pages() {
   const first = useRef(true);
   const main = useRef<HTMLElement>(null);
   const route = matchRoute(pathname);
+  const menuOpen = useApp((s) => s.menuOpen);
 
   useEffect(() => {
-    document.title = route.path === '/' ? route.title : `${route.title} · GRAVITY LAB`;
+    document.title = documentTitle(route);
     if (first.current) {
       first.current = false;
       return;
@@ -39,9 +41,9 @@ function Pages() {
       <p className="sr-only" role="status">
         {announcement}
       </p>
-      <main id="main" ref={main} tabIndex={-1}>
+      <main id="main" ref={main} tabIndex={-1} inert={menuOpen}>
         <PageErrorBoundary resetKey={pathname}>
-          <Suspense fallback={<div style={{ minHeight: '100svh' }} />}>
+          <Suspense fallback={<PageLoading />}>
             <Routes>
               {ROUTES.map(({ path, Component }) => (
                 <Route key={path} path={path} element={<Component />} />
@@ -54,6 +56,11 @@ function Pages() {
     </>
   );
 }
+
+const skip = (event: MouseEvent) => {
+  event.preventDefault();
+  document.getElementById('main')?.focus();
+};
 
 function Shell() {
   const { pathname } = useLocation();
@@ -71,14 +78,17 @@ function Shell() {
 
   return (
     <TransitionProvider>
-      <a href="#main" className="skip-link" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>
-        Skip to content
-      </a>
       <LoadingScreen tasks={tasks} note={first.physics ? 'Calibrating the physics engine' : 'Setting the type'} />
-      <Header />
-      <Pages />
-      <Footer />
-      <GraphicsNotice />
+      {/* Nothing behind the loading screen can be reached until it leaves. */}
+      <div inert={!ready}>
+        <a href="#main" className="skip-link" onClick={skip}>
+          Skip to content
+        </a>
+        <Header />
+        <Pages />
+        <Footer />
+        <GraphicsNotice />
+      </div>
     </TransitionProvider>
   );
 }

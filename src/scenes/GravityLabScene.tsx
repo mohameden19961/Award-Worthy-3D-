@@ -39,14 +39,20 @@ import { useIsCompact, useReducedMotion } from '@/hooks/useMediaQuery';
 import { playImpact } from '@/lib/audio';
 import { damp } from '@/lib/math';
 import { dragForce, mutualGravity } from '@/physics/forces';
+import { hasStrayed, limitSpeed, MAX_THROW, type Arena } from '@/physics/guard';
 import { sphereRadius, VOID_SOFTENING, type BodySpec } from '@/physics/gravityStudies';
 import { NOISE } from '@/shaders/noise';
 import { useCursor } from '@/store/cursor';
 import { useGravityTelemetry } from '@/store/telemetry';
 
 const ARENA = 7.4;
+/** Speed one press of an arrow key adds, in metres per second. */
+const PUSH = 2.4;
 /** Beyond this distance in deep space a faint pull stops spheres from leaving for good. */
 const HORIZON = 13;
+/** The walls are 59 m high and open at the top. A sphere that gets out is brought back. */
+const LIMITS: Arena = { radius: ARENA + 1.5, floor: -4, ceiling: 58 };
+const VOID_LIMITS: Arena = { radius: 48, floor: -48, ceiling: 48 };
 
 type Registry = Map<number, { body: RapierRigidBody; mass: number; radius: number }>;
 const RegistryContext = createContext<RefObject<Registry> | null>(null);
@@ -68,6 +74,8 @@ interface Props {
   vectors: boolean;
   onSelect: (id: number | null) => void;
   onAddAt: (position: [number, number, number]) => void;
+  /** A sphere left the lab and was put back. */
+  onReturn: () => void;
   ref?: Ref<GravityLabHandle>;
 }
 
@@ -180,6 +188,22 @@ function Forces({ world, gravity, registry }: { world: LabEnvironment; gravity: 
         const back = r > HORIZON ? (-(r - HORIZON) * 1.2 * mass) / r : 0;
         body.applyImpulse({ x: (forces[i].x + p.x * back) * h, y: (forces[i].y + p.y * back) * h, z: (forces[i].z + p.z * back) * h }, true);
       });
+    }
+  });
+  return null;
+}
+
+/** Drops a sphere back in over the platform when it has left the lab for good. */
+function Recovery({ registry, isVoid, onReturn }: { registry: RefObject<Registry>; isVoid: boolean; onReturn: () => void }) {
+  useFrame(() => {
+    for (const [id, { body }] of registry.current) {
+      if (!hasStrayed(body.translation(), body.linvel(), isVoid ? VOID_LIMITS : LIMITS)) continue;
+      const angle = id * 2.4;
+      const r = isVoid ? 7 : 2.4;
+      body.setTranslation({ x: Math.cos(angle) * r, y: isVoid ? 0 : 7.5, z: Math.sin(angle) * r }, true);
+      body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      onReturn();
     }
   });
   return null;
@@ -464,7 +488,7 @@ function PotentialSheet({ registry, active, gravity }: { registry: RefObject<Reg
 
 /* -------------------------------------------------------------------- Scene */
 
-export function GravityLabScene({ world, gravity, bodies, run, selected, paused, slow, vectors, onSelect, onAddAt, ref }: Props) {
+export function GravityLabScene({ world, gravity, bodies, run, selected, paused, slow, vectors, onSelect, onAddAt, onReturn, ref }: Props) {
   const environment = ENVIRONMENTS[world];
   const isVoid = world === 'void';
   const registry = useRef<Registry>(new Map());
@@ -502,8 +526,8 @@ export function GravityLabScene({ world, gravity, bodies, run, selected, paused,
       nudge: (id, [x, y, z]) => {
         const entry = registry.current.get(id);
         if (!entry) return;
-        const k = entry.mass * 2.4;
-        entry.body.applyImpulse({ x: x * k, y: y * k, z: z * k }, true);
+        const v = entry.body.linvel();
+        entry.body.setLinvel(limitSpeed({ x: v.x + x * PUSH, y: v.y + y * PUSH, z: v.z + z * PUSH }, MAX_THROW), true);
       },
       zoom: (factor) => void controls.current?.dolly(controls.current.distance * (1 - 1 / factor), true),
     }),
@@ -517,7 +541,7 @@ export function GravityLabScene({ world, gravity, bodies, run, selected, paused,
         <SimClock time={time} />
         <Hand
           maxForce={1400}
-          maxThrow={22}
+          maxThrow={MAX_THROW}
           paused={paused}
           onGrab={() => controls.current && (controls.current.enabled = false)}
           onRelease={() => controls.current && (controls.current.enabled = true)}
@@ -528,6 +552,7 @@ export function GravityLabScene({ world, gravity, bodies, run, selected, paused,
           ))}
         </Hand>
         <Forces world={environment} gravity={gravity} registry={registry} />
+        <Recovery registry={registry} isVoid={isVoid} onReturn={onReturn} />
       </PhysicsWorld>
       <PotentialSheet registry={registry} active={isVoid} gravity={gravity} />
       <VelocityVectors registry={registry} visible={vectors} />

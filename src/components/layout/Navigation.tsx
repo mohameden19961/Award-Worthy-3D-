@@ -1,24 +1,29 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
 import { EXPERIMENT_NAV, PRIMARY_NAV } from '@/data/navigation';
 import { useReducedMotion } from '@/hooks/useMediaQuery';
-import { isActive } from './Header';
+import { isActive } from '@/routes';
+import { useApp } from '@/store/app';
 import styles from './Navigation.module.css';
 import { TransitionLink } from './PageTransition';
 
 const MENU = [...PRIMARY_NAV, { to: '/contact', label: 'Contact' }] as const;
 
-/** Full-screen menu for small screens. Links drop in and stack, heaviest last. */
+/**
+ * Full-screen menu for small screens. Links drop in and stack, heaviest last.
+ * While it is open the page behind it is inert, so only the header and the menu can be reached.
+ */
 export function MobileNavigation() {
-  const [open, setOpen] = useState(false);
+  const open = useApp((s) => s.menuOpen);
+  const setOpen = useApp((s) => s.setMenu);
   const { pathname } = useLocation();
   const reduced = useReducedMotion();
   const panel = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => setOpen(false), [pathname, setOpen]);
 
   useEffect(() => {
     if (!open) return;
@@ -46,7 +51,7 @@ export function MobileNavigation() {
       window.removeEventListener('keydown', onKey);
       wide.removeEventListener('change', onWide);
     };
-  }, [open]);
+  }, [open, setOpen]);
 
   return (
     <>
@@ -57,7 +62,7 @@ export function MobileNavigation() {
         aria-expanded={open}
         aria-controls="mobile-menu"
         aria-label={open ? 'Close menu' : 'Open menu'}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen(!open)}
       >
         <span data-open={open} />
         <span data-open={open} />

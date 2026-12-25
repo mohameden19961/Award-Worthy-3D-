@@ -8,6 +8,7 @@ import { well } from '@/components/ui/MassType';
 import { Segmented } from '@/components/ui/Segmented';
 import { Slider } from '@/components/ui/Slider';
 import { Toggle } from '@/components/ui/Toggle';
+import { useAddress } from '@/hooks/useAddress';
 import { useHotkeys } from '@/hooks/useHotkeys';
 import { fixed } from '@/lib/format';
 import { clamp } from '@/lib/math';
@@ -94,6 +95,8 @@ export default function Orbits() {
   const [mutual, setMutual] = useState(false);
   const [view, setView] = useState<OrbitView>('free');
   const [aiming, setAiming] = useState(false);
+
+  useAddress({ speed: ratio === 1 ? undefined : String(ratio), areas: areas ? '1' : undefined });
 
   const mu = STAR_MU * pull;
   const current = bodies.find((b) => b.id === selected) ?? bodies[0];

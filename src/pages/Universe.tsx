@@ -7,6 +7,7 @@ import { ButtonLink } from '@/components/ui/Button';
 import { TransitionLink } from '@/components/layout/PageTransition';
 import { MassType } from '@/components/ui/MassType';
 import { escapeVelocity, fallOneMetre, formatEscape, formatGravity, surfaceGravity, UNIVERSE, type CelestialObject, type ObjectId } from '@/data/universe';
+import { useAddress } from '@/hooks/useAddress';
 import { useHotkeys } from '@/hooks/useHotkeys';
 import { useIsCompact, useReducedMotion } from '@/hooks/useMediaQuery';
 import { duration } from '@/lib/format';
@@ -105,6 +106,7 @@ export default function Universe() {
     const v = params.get('object');
     return isObject(v) ? v : null;
   });
+  useAddress({ object: selected ?? undefined });
   const index = UNIVERSE.findIndex((o) => o.id === selected);
   const object = index < 0 ? null : UNIVERSE[index];
   const step = (by: number) => setSelected(UNIVERSE[index < 0 ? (by > 0 ? 0 : UNIVERSE.length - 1) : (index + by + UNIVERSE.length) % UNIVERSE.length].id);

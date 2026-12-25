@@ -1,11 +1,13 @@
 import { motion } from 'framer-motion';
 import { ChevronUp, Pause, Play, RotateCcw, type LucideIcon } from 'lucide-react';
 import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useLocation } from 'react-router';
 import { TransitionLink } from '@/components/layout/PageTransition';
 import { MassType, type MassProfile } from '@/components/ui/MassType';
 import { EXPERIMENTS, type ExperimentId } from '@/data/experiments';
 import { useApp } from '@/store/app';
 import { useIsCompact } from '@/hooks/useMediaQuery';
+import type { Notice } from '@/hooks/useNotice';
 import styles from './LabLayout.module.css';
 
 interface Action {
@@ -26,6 +28,8 @@ interface Props {
   /** Live numbers. Sits under the title on wide screens. */
   readouts?: ReactNode;
   status: string;
+  /** Something that just happened and may need an explanation or an undo. */
+  notice?: Notice | null;
   paused: boolean;
   onTogglePause: () => void;
   onReset: () => void;
@@ -37,8 +41,9 @@ interface Props {
 }
 
 /** The frame shared by the three laboratories: full-viewport stage, one instrument panel. */
-export function LabLayout({ id, profile, scene, controls, readouts, status, paused, onTogglePause, onReset, actions = [], hint, shortcuts, children }: Props) {
+export function LabLayout({ id, profile, scene, controls, readouts, status, notice, paused, onTogglePause, onReset, actions = [], hint, shortcuts, children }: Props) {
   const lab = EXPERIMENTS[id];
+  const { search } = useLocation();
   const compact = useIsCompact();
   const [open, setOpen] = useState(false);
   const ready = useApp((s) => s.ready);
@@ -94,16 +99,29 @@ export function LabLayout({ id, profile, scene, controls, readouts, status, paus
           <aside className={styles.offline} aria-label="Controls">
             <h2>This lab needs 3D graphics</h2>
             <p>The experiment runs in WebGL 2, which is switched off here. In most browsers it returns with the setting called hardware acceleration.</p>
-            <TransitionLink to={`${lab.to}#explained`} className="link">
+            <TransitionLink to={`${lab.to}${search}#explained`} className="link">
               Read how it works instead
             </TransitionLink>
           </aside>
         )}
 
+        <div className={styles.notice} role="status">
+          {notice && (
+            <p key={notice.id}>
+              {notice.text}
+              {notice.action && (
+                <button type="button" onClick={notice.action.run}>
+                  {notice.action.label}
+                </button>
+              )}
+            </p>
+          )}
+        </div>
+
         {webgl && (
           <div className={styles.hint}>
             <p>{hint}</p>
-            <TransitionLink to={`${lab.to}#explained`} className="link">
+            <TransitionLink to={`${lab.to}${search}#explained`} className="link">
               What is going on here?
             </TransitionLink>
           </div>

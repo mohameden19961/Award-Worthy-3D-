@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { ramp } from '@/components/ui/MassType';
 import { Segmented } from '@/components/ui/Segmented';
 import { Slider } from '@/components/ui/Slider';
+import { useAddress } from '@/hooks/useAddress';
 import { useHotkeys } from '@/hooks/useHotkeys';
 import { useIsCompact } from '@/hooks/useMediaQuery';
 import { fixed } from '@/lib/format';
@@ -80,6 +81,8 @@ export default function Collision() {
   const [shape, setShape] = useState<ShapeId>('box');
   const [size, setSize] = useState(0.45);
   const [mass, setMass] = useState(4);
+
+  useAddress({ setup: setup === 'break' ? undefined : setup });
 
   const cradle = setup === 'cradle';
   const placed = pieces.filter((p) => p.tone === 'copper' && !p.striker).length;

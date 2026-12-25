@@ -1,5 +1,5 @@
 import { ArrowUpRight, ChevronLeft, ChevronRight, Plus, Snail, Trash2 } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Explain, LabLayout, Readout } from '@/components/labs/LabLayout';
 import { CanvasScene } from '@/components/three/CanvasScene';
@@ -8,7 +8,9 @@ import { Slider } from '@/components/ui/Slider';
 import { well } from '@/components/ui/MassType';
 import { InverseSquare } from '@/components/diagrams/InverseSquare';
 import { ENVIRONMENT_LIST, ENVIRONMENTS, type EnvironmentId } from '@/data/environments';
+import { useAddress } from '@/hooks/useAddress';
 import { useHotkeys } from '@/hooks/useHotkeys';
+import { useNotice } from '@/hooks/useNotice';
 import { fixed } from '@/lib/format';
 import { buildStudy, createBody, MASS_MAX, MASS_MIN, sphereRadius, STUDY_WORLD, type BodySpec, type StudyId } from '@/physics/gravityStudies';
 import { terminalVelocity } from '@/physics/forces';
@@ -94,15 +96,22 @@ export default function Gravity() {
   const [slow, setSlow] = useState(false);
   const [vectors, setVectors] = useState(false);
 
+  const { notice, say, clear } = useNotice();
+  // A study that belongs to one world implies it, so the address only names a world when it adds something.
+  useAddress({ study: study === 'free' ? undefined : study, world: world === 'earth' || STUDY_WORLD[study] === world ? undefined : world });
+
   const isVoid = world === 'void';
   const environment = ENVIRONMENTS[world];
   const picked = bodies.find((b) => b.id === selected) ?? null;
   const full = bodies.length >= maxBodies;
 
+  const returned = useCallback(() => say('A sphere left the lab. It was put back above the platform.'), [say]);
+
   const start = (nextStudy: StudyId, nextWorld: EnvironmentId, nextGravity: number) => {
     setBodies(buildStudy(nextStudy, nextWorld, nextGravity));
     setSelected(null);
     setPaused(false);
+    clear();
     setRun((n) => n + 1);
   };
 
@@ -194,6 +203,7 @@ export default function Gravity() {
         { label: full ? 'The lab is full' : 'Add a sphere', icon: Plus, onClick: () => add(), disabled: full },
         { label: 'Slow motion', icon: Snail, onClick: () => setSlow((v) => !v), pressed: slow },
       ]}
+      notice={notice}
       readouts={<LiveReadouts isVoid={isVoid} />}
       hint={isVoid ? 'Drag a sphere to throw it. Drag the background to look around, pinch to zoom.' : 'Drag a sphere to throw it, click the ground to drop another. Drag the background to look around, pinch to zoom.'}
       shortcuts={[
@@ -229,6 +239,7 @@ export default function Gravity() {
             vectors={vectors}
             onSelect={setSelected}
             onAddAt={add}
+            onReturn={returned}
           />
         </CanvasScene>
       }

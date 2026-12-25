@@ -39,3 +39,20 @@
   font-size: var(--t-small);
   color: var(--muted);
 }
+
+/* Shown only when a page takes long enough to be noticed. */
+.page {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  color: var(--muted);
+}
+.page p {
+  opacity: 0;
+  animation: appear 0.4s 0.5s forwards;
+}
+@keyframes appear {
+  to {
+    opacity: 1;
+  }
+}

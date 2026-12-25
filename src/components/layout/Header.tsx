@@ -5,12 +5,11 @@ import { useLocation } from 'react-router';
 import { ButtonLink } from '@/components/ui/Button';
 import { Logo } from '@/components/ui/Logo';
 import { PRIMARY_NAV } from '@/data/navigation';
+import { isActive } from '@/routes';
 import { useApp } from '@/store/app';
 import styles from './Header.module.css';
 import { MobileNavigation } from './Navigation';
 import { TransitionLink } from './PageTransition';
-
-export const isActive = (to: string, pathname: string) => (to === '/' ? pathname === '/' : pathname.startsWith(to));
 
 export function Header() {
   const { pathname } = useLocation();

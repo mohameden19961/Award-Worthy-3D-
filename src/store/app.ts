@@ -8,8 +8,11 @@ interface AppState {
   tier: Tier;
   budget: QualityBudget;
   sound: boolean;
+  /** The small-screen menu covers the page. */
+  menuOpen: boolean;
   setReady: () => void;
   toggleSound: () => void;
+  setMenu: (open: boolean) => void;
   /** Called by the frame-rate monitor when a device cannot keep up. */
   stepDown: () => void;
 }
@@ -22,8 +25,10 @@ export const useApp = create<AppState>((set, get) => ({
   tier: device.tier,
   budget: BUDGETS[device.tier],
   sound: false,
+  menuOpen: false,
   setReady: () => set({ ready: true }),
   toggleSound: () => set({ sound: !get().sound }),
+  setMenu: (menuOpen) => set({ menuOpen }),
   stepDown: () => {
     const next: Record<Tier, Tier> = { high: 'medium', medium: 'low', low: 'low' };
     const tier = next[get().tier];
