@@ -8,7 +8,7 @@ Everything you see move is computed live. There are no videos, no backend and no
 
 ## Run it
 
-You need Node.js 20.19 or newer.
+You need Node.js 22.22 or newer.
 
 ```bash
 npm install
@@ -78,7 +78,7 @@ tests/
 
 ### Main decisions
 
-**A fixed physics step.** The engine advances in steps of 1/240 s (1/120 s for the gravity lab on slower devices), whatever the screen's refresh rate. The same start gives the same result, and a slow device runs in slow motion instead of breaking. Steps are taken one at a time, because the engine only reports contacts after each call and a fast bounce could otherwise go unseen.
+**A fixed physics step.** The engine advances in steps of 1/240 s (1/120 s in the gravity lab below the highest quality level), whatever the screen's refresh rate. The same start gives the same result, and a slow device runs in slow motion instead of breaking. Steps are taken one at a time, because the engine only reports contacts after each call and a fast bounce could otherwise go unseen.
 
 **Your hand is a force.** Dragging never teleports an object. The pointer is one end of a damped spring with limited strength, so heavy things lag behind, light ones snap to you, and a throw keeps the speed you gave it. See `components/three/Hand.tsx`.
 
@@ -106,7 +106,7 @@ tests/
 - **Social links** in the footer open each network's front page, since the brand is fictional. Change them in `src/data/navigation.ts`.
 - **Scale.** Sizes and distances in the Universe and the orbit lab are chosen to be visible. The numbers beside them are real.
 - **Planets ignore each other** in the orbit lab until you turn on mutual gravity.
-- **Restitution above about 0.98** loses slightly more energy per bounce than the slider says, which is normal for this kind of solver.
+- **Bounciness** follows the slider to within about 1%, measured as the speed kept per bounce. At exactly 1 a single bounce can still lose up to about 2%, so a "perfect" ball slowly settles.
 - **Repeatability** holds for the same steps on the same device. Your own pointer input is never exactly the same twice.
 
 ## Credits

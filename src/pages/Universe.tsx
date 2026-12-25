@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { CanvasScene } from '@/components/three/CanvasScene';
 import { ButtonLink } from '@/components/ui/Button';
+import { TransitionLink } from '@/components/layout/PageTransition';
 import { MassType } from '@/components/ui/MassType';
 import { escapeVelocity, fallOneMetre, formatEscape, formatGravity, surfaceGravity, UNIVERSE, type CelestialObject, type ObjectId } from '@/data/universe';
 import { useHotkeys } from '@/hooks/useHotkeys';
@@ -181,22 +182,22 @@ export default function Universe() {
         </nav>
 
         {webgl && (
-        <div className={styles.tools}>
-          <button type="button" onClick={() => setSelected(null)} disabled={!object} aria-label="See all nine objects" title="See all nine">
-            <Orbit size={18} />
-          </button>
-          <button type="button" onClick={() => scene.current?.zoom(1.35)} aria-label="Zoom in">
-            <Plus size={18} />
-          </button>
-          <button type="button" onClick={() => scene.current?.zoom(1 / 1.35)} aria-label="Zoom out">
-            <Minus size={18} />
-          </button>
-        </div>
+          <div className={styles.tools}>
+            <button type="button" onClick={() => setSelected(null)} disabled={!object} aria-label="See all nine objects" title="See all nine">
+              <Orbit size={18} />
+            </button>
+            <button type="button" onClick={() => scene.current?.zoom(1.35)} aria-label="Zoom in">
+              <Plus size={18} />
+            </button>
+            <button type="button" onClick={() => scene.current?.zoom(1 / 1.35)} aria-label="Zoom out">
+              <Minus size={18} />
+            </button>
+          </div>
         )}
 
-        <a className={styles.compare} href="#compare">
+        <TransitionLink to="/universe#compare" className={styles.compare}>
           Compare all nine <ArrowDown size={16} aria-hidden="true" />
-        </a>
+        </TransitionLink>
       </section>
 
       <section id="compare" className={`wrap ${styles.table}`} aria-labelledby="compare-title">

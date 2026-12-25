@@ -1,5 +1,5 @@
 import type { CameraControls } from '@react-three/drei';
-import { useFrame, type ThreeEvent } from '@react-three/fiber';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import {
   BallCollider,
   CuboidCollider,
@@ -441,6 +441,8 @@ export function CollisionLabScene({ setup, pieces, run, restitution, friction, l
   const impacts = useRef<ImpactApi>(null);
   const controls = useRef<CameraControls>(null);
   const compact = useIsCompact();
+  /** A squarish window, where the panel takes a third of the width. */
+  const tight = useThree((s) => s.size.width / s.size.height < 1.5) && !compact;
   const reduced = useReducedMotion();
   const cradle = setup === 'cradle';
   const velocities = useMemo(() => new Map<number, Vec3>(), []);
@@ -448,12 +450,13 @@ export function CollisionLabScene({ setup, pieces, run, restitution, friction, l
   useEffect(() => {
     const c = controls.current;
     if (!c) return;
-    if (cradle) void c.setLookAt(compact ? -3 : -2.2, 2.5, compact ? 15.5 : 15.5, 0, compact ? 2.1 : 2.6, 0, !reduced);
+    if (cradle) void c.setLookAt(compact ? -3 : -2.2, 2.5, tight ? 19 : 15.5, 0, compact ? 2.1 : 2.6, 0, !reduced);
     // On a tall screen, stand behind the striker and look down the lane.
     else if (compact) void c.setLookAt(-12.6, 5.6, 4.6, -0.5, 1, 0, !reduced);
-    else void c.setLookAt(-2.6, 3.9, 12.4, -0.6, 1.7, 0, !reduced);
-    void c.setFocalOffset(compact ? 0 : cradle ? 1.3 : 1.2, 0, 0, !reduced);
-  }, [cradle, compact, reduced]);
+    else if (tight) void c.setLookAt(-3.4, 5.7, 17.4, -0.6, 2.8, 0, !reduced);
+    else void c.setLookAt(-2.6, 4.7, 12.6, -0.6, 2.6, 0, !reduced);
+    void c.setFocalOffset(compact ? 0 : tight ? 2.4 : cradle ? 1.3 : 1.2, 0, 0, !reduced);
+  }, [cradle, compact, tight, reduced]);
 
   useImperativeHandle(ref, () => ({
     launch(speed) {

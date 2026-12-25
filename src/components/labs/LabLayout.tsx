@@ -94,9 +94,9 @@ export function LabLayout({ id, profile, scene, controls, readouts, status, paus
           <aside className={styles.offline} aria-label="Controls">
             <h2>This lab needs 3D graphics</h2>
             <p>The experiment runs in WebGL 2, which is switched off here. In most browsers it returns with the setting called hardware acceleration.</p>
-            <a className="link" href="#explained">
+            <TransitionLink to={`${lab.to}#explained`} className="link">
               Read how it works instead
-            </a>
+            </TransitionLink>
           </aside>
         )}
 
@@ -113,21 +113,21 @@ export function LabLayout({ id, profile, scene, controls, readouts, status, paus
       <section id="explained" className={`wrap ${styles.explained}`}>
         {children}
         {webgl && (
-        <div className={styles.keys}>
-          <h2>Keyboard</h2>
-          <dl>
-            {shortcuts.map(([keys, does]) => (
-              <div key={keys}>
-                <dt>
-                  {keys.split(' ').map((k) => (
-                    <kbd key={k}>{k}</kbd>
-                  ))}
-                </dt>
-                <dd>{does}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
+          <div className={styles.keys}>
+            <h2>Keyboard</h2>
+            <dl>
+              {shortcuts.map(([keys, does]) => (
+                <div key={keys}>
+                  <dt>
+                    {keys.split(' ').map((k) => (
+                      <kbd key={k}>{k}</kbd>
+                    ))}
+                  </dt>
+                  <dd>{does}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         )}
       </section>
       <NextLab id={id} />

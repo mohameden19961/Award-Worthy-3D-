@@ -11,6 +11,9 @@
   position: absolute;
   inset: 0;
 }
+.scene {
+  isolation: isolate; /* Object labels stay behind the panel. */
+}
 
 .heading {
   position: absolute;

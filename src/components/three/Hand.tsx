@@ -43,6 +43,8 @@ const STRAINED = new Color('#ffb27a');
 export function Hand({ children, maxForce = 900, maxThrow = 26, paused = false, onGrab, onRelease }: Props) {
   const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera);
+  /** The scene's orbit camera, if it has one to hand a pinch over to. */
+  const orbit = useThree((s) => s.controls);
   const { world } = useRapier();
   const callbacks = useRef({ onGrab, onRelease, paused });
   useEffect(() => {
@@ -53,6 +55,8 @@ export function Hand({ children, maxForce = 900, maxThrow = 26, paused = false, 
     () => ({
       body: null as RapierRigidBody | null,
       pointerId: -1,
+      /** Last pointer position on screen, in case a second finger turns the drag into a pinch. */
+      client: new Vector2(),
       local: new Vector3(),
       target: new Vector3(),
       plane: new Plane(),
@@ -98,11 +102,14 @@ export function Hand({ children, maxForce = 900, maxThrow = 26, paused = false, 
       holding: () => state.body,
       grab: (event, body, label) => {
         if (state.body || event.button > 0) return;
+        // A second finger means a pinch, never a second grab.
+        if (event.nativeEvent.pointerType === 'touch' && !event.nativeEvent.isPrimary) return;
         event.stopPropagation();
         const p = body.translation();
         const q = body.rotation();
         state.body = body;
         state.pointerId = event.pointerId;
+        state.client.set(event.nativeEvent.clientX, event.nativeEvent.clientY);
         state.rotation.set(q.x, q.y, q.z, q.w).invert();
         // Pull in slightly from the surface: it keeps the grip stable and still lets bodies swing.
         state.local.copy(event.point).sub(state.anchor.set(p.x, p.y, p.z)).multiplyScalar(0.6).applyQuaternion(state.rotation);
@@ -120,6 +127,7 @@ export function Hand({ children, maxForce = 900, maxThrow = 26, paused = false, 
     const el = gl.domElement;
     const move = (event: PointerEvent) => {
       if (!state.body || event.pointerId !== state.pointerId) return;
+      state.client.set(event.clientX, event.clientY);
       const box = el.getBoundingClientRect();
       state.ndc.set(((event.clientX - box.left) / box.width) * 2 - 1, -((event.clientY - box.top) / box.height) * 2 + 1);
       state.ray.setFromCamera(state.ndc, camera);
@@ -130,9 +138,9 @@ export function Hand({ children, maxForce = 900, maxThrow = 26, paused = false, 
         state.body.setTranslation({ x: p.x + shift.x, y: p.y + shift.y, z: p.z + shift.z }, true);
       }
     };
-    const release = (event: PointerEvent) => {
+    const letGo = () => {
       const { body } = state;
-      if (!body || event.pointerId !== state.pointerId) return;
+      if (!body) return;
       state.body = null;
       if (world.getRigidBody(body.handle)) {
         const v = body.linvel();
@@ -145,23 +153,36 @@ export function Hand({ children, maxForce = 900, maxThrow = 26, paused = false, 
       useCursor.getState().set('look');
       callbacks.current.onRelease?.(body);
     };
+    const release = (event: PointerEvent) => {
+      if (event.pointerId === state.pointerId) letGo();
+    };
+    // Pinching with the first finger on a body: drop the body, then replay that finger for the
+    // camera, which was switched off when it landed. Marked non-primary so nothing is grabbed.
+    const yieldToPinch = (event: PointerEvent) => {
+      if (!state.body || !orbit || event.pointerType !== 'touch' || event.isPrimary) return;
+      const { pointerId, client } = state;
+      letGo();
+      el.dispatchEvent(new PointerEvent('pointerdown', { pointerId, clientX: client.x, clientY: client.y, pointerType: 'touch', isPrimary: false, buttons: 1, bubbles: true }));
+    };
     // Pointer events fire before touch events, so by now we know if a body was hit.
     // Cancelling the touch here keeps the page still only while something is held.
     const claimTouch = (event: TouchEvent) => {
       if (state.body) event.preventDefault();
     };
+    window.addEventListener('pointerdown', yieldToPinch, true);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', release);
     window.addEventListener('pointercancel', release);
     el.addEventListener('touchstart', claimTouch, { passive: false });
     return () => {
+      window.removeEventListener('pointerdown', yieldToPinch, true);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', release);
       window.removeEventListener('pointercancel', release);
       el.removeEventListener('touchstart', claimTouch);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [camera, gl, maxThrow, state, world]);
+  }, [camera, gl, maxThrow, orbit, state, world]);
 
   useBeforePhysicsStep((w) => {
     const { body } = state;

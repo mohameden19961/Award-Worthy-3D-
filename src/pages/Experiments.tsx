@@ -113,9 +113,9 @@ export default function Experiments() {
         <MassType as="h1" lines={['EXPERIMENTS']} label="Experiments" profile={wave} live fit accrete reactive weight={640} range={44} />
         <div className={styles.introCopy}>
           <p className="lead">Three rooms with working physics inside. Change a number and the room obeys it. Break something and reset it.</p>
-          <a className="link" href="#studies">
+          <TransitionLink to="/experiments#studies" className="link">
             Jump to ten ready-made studies
-          </a>
+          </TransitionLink>
         </div>
       </header>
 

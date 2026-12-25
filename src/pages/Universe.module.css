@@ -8,6 +8,7 @@
 .scene {
   position: absolute;
   inset: 0;
+  isolation: isolate; /* Object labels stay behind the panel. */
 }
 .panel {
   position: absolute;

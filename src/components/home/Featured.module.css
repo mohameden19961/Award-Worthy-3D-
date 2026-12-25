@@ -104,6 +104,9 @@
 .orbitsCopy {
   position: absolute;
   inset: auto 0 0;
+  /* The heading comes first for readers and last on screen, except on phones. */
+  display: flex;
+  flex-direction: column-reverse;
   pointer-events: none;
 }
 .orbitsCopy a {
@@ -149,7 +152,8 @@
     margin-top: -0.9em;
     position: relative;
   }
-  .orbitsCopy h3 {
-    font-size: 13.5vw;
+  .orbitsCopy {
+    flex-direction: column;
+    gap: 18px;
   }
 }

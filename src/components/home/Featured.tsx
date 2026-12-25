@@ -4,6 +4,7 @@ import { MassType, ramp, well, type MassProfile } from '@/components/ui/MassType
 import { Reveal } from '@/components/ui/Reveal';
 import { EXPERIMENTS } from '@/data/experiments';
 import { CollisionPreviewScene, GravityPreviewScene, OrbitsPreviewScene } from '@/scenes/FeaturedScenes';
+import { useIsMobile } from '@/hooks/useMediaQuery';
 import { asset } from '@/lib/asset';
 import styles from './Featured.module.css';
 
@@ -15,6 +16,7 @@ const impact = ramp(1.1, -0.8);
 const ellipse: MassProfile = (u) => Math.cos(u * Math.PI * 2) * 0.8;
 
 export function Featured() {
+  const phone = useIsMobile();
   return (
     <section className={styles.section} aria-labelledby="labs-title">
       <Reveal className={`wrap ${styles.intro}`}>
@@ -74,13 +76,13 @@ export function Featured() {
           <OrbitsPreviewScene />
         </CanvasScene>
         <div className={`wrap ${styles.orbitsCopy}`}>
+          <MassType as="h3" lines={phone ? ['ORBITAL', 'MECHANICS'] : ['ORBITAL MECHANICS']} label={orbits.title} profile={ellipse} fit />
           <Reveal className={styles.orbitsText}>
             <p>
               <strong>{orbits.question}</strong> {orbits.summary}
             </p>
             <ButtonLink to={orbits.to}>{orbits.cta}</ButtonLink>
           </Reveal>
-          <MassType as="h3" lines={['ORBITAL MECHANICS']} label={orbits.title} profile={ellipse} fit />
         </div>
       </article>
     </section>
