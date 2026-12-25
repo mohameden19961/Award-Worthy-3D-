@@ -124,7 +124,7 @@ export function UniverseScene({ selected, panel, onSelect, ref }: Props) {
     if (!object) {
       const across = aspect > 1;
       const step = Math.max(1, 1.5 / aspect);
-      if (across) void c.setLookAt(-6 * step, 9 * step, 62 * step, 0.5, 0, -5, smooth);
+      if (across) void c.setLookAt(-6 * step, 9 * step + 3.4, 62 * step, 0.5, 3.4, -5, smooth);
       // A tall screen looks along the path instead of across it, so all nine still fit.
       else {
         const back = aspect < 0.62 ? 1.14 : 1;
