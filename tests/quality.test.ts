@@ -84,8 +84,12 @@ describe('governor', () => {
 });
 
 describe('saved settings', () => {
-  it('reads back what was written', () => expect(parseSettings('{"quality":"low","shortcuts":false}')).toEqual({ quality: 'low', shortcuts: false }));
-  it.each([[null], ['nonsense'], ['null'], ['[]'], ['{"quality":"extreme","shortcuts":"no"}']])('falls back on %s', (text) => {
-    expect(parseSettings(text)).toEqual({ quality: 'auto', shortcuts: true });
+  it('reads back what was written', () => {
+    const settings = { quality: 'low', shortcuts: false, calm: true };
+    expect(parseSettings(JSON.stringify(settings))).toEqual(settings);
+  });
+  it('fills in what an older version did not save', () => expect(parseSettings('{"quality":"low"}')).toEqual({ quality: 'low', shortcuts: true, calm: false }));
+  it.each([[null], ['nonsense'], ['null'], ['[]'], ['{"quality":"extreme","shortcuts":"no","calm":1}']])('falls back on %s', (text) => {
+    expect(parseSettings(text)).toEqual({ quality: 'auto', shortcuts: true, calm: false });
   });
 });
