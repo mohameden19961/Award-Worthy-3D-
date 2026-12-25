@@ -15,7 +15,7 @@ The target is WCAG 2.2, level AA. This is a self-assessment, not a certification
 | Reflow at 320 px | All pages | No sideways scrolling, nothing cut off |
 | Reduced motion, compared frame by frame | Home, experiments, universe, about | Still, except 0.12 to 0.17 % of the pixels of the home scene |
 | High-contrast mode, light and dark | Gravity lab, by eye | Controls visible and distinguishable |
-| Lighthouse accessibility | See [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) | |
+| Lighthouse accessibility | Home, gravity lab, experiments, about, contact, on phone and desktop | 100 on all ten |
 
 ## What the site offers
 

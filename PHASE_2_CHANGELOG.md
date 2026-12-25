@@ -24,7 +24,7 @@ Rendering:
 - **Four quality tiers (`R3`):** Ultra, High, Medium and Low, chosen from the device and then corrected by measured frame times, in both directions. A tier that proved too slow is never tried again. The rules are in `src/lib/governor.ts`, with tests.
 - **Shadows follow the tier (`R6`),** and so does the detail of every sphere.
 - **Shapes and finishes are shared (`R8`)** in the collision lab, one copy on the graphics card for each.
-- **Buffers are sent only after a change (`R7`):** trails, impact rings and marble colours.
+- **Buffers are sent only after a change (`R7`):** trails, impact rings, marble colours, and the predicted orbits, which keep their shape until something disturbs them. A paused orbit lab sends nothing.
 - **Pages no longer wait for 3D.** Three.js, the scenes and the physics engine load behind the text of the home and contact pages. The laboratories still wait, because there the scene is the page.
 - **The physics engine is a `.wasm` file (`R5`)** that compiles while it downloads, instead of base64 text inside JavaScript. `scripts/rapier-wasm.ts` does this at build time and stops the build if the bytes ever differ from the package's embedded copy.
 
