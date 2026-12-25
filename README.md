@@ -10,6 +10,14 @@
   </a>
 </p>
 
+## Video tour
+
+[![A guide in a violet jacket launches a copper sphere into a rack of steel balls, in the Collision Theory laboratory](docs/video.jpg)](https://github.com/mohameden19961/Award-Worthy-3D-/releases/tag/video-1)
+
+The whole site in six minutes, in English with captions: a prediction to make first, the three laboratories, the Universe page and the history behind them.
+
+Download: [720p, 16 MB](https://github.com/mohameden19961/Award-Worthy-3D-/releases/download/video-1/gravity-lab-explained-720p.mp4) · [1080p, 73 MB](https://github.com/mohameden19961/Award-Worthy-3D-/releases/download/video-1/gravity-lab-explained.mp4) · [captions](https://github.com/mohameden19961/Award-Worthy-3D-/releases/download/video-1/captions-en.srt)
+
 ## Contents
 
 - [Overview](#overview)
