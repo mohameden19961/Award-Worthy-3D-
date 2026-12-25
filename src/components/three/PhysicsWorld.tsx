@@ -32,7 +32,9 @@ function Stepper({ paused, timeScale, hz }: { paused: boolean; timeScale: number
     debt.current += Math.min(delta, 1 / 15) * timeScale;
     const count = Math.max(0, Math.round(debt.current / h));
     debt.current -= count * h;
-    if (count) step(count * h * (1 + 1e-7));
+    // One call per step: contacts are only reported after a call returns, so a bounce that
+    // starts and ends inside a longer call would be lost. The nudge absorbs rounding error.
+    for (let i = 0; i < count; i++) step(h * (1 + 1e-7));
   });
   return null;
 }

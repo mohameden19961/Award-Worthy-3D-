@@ -1,0 +1,49 @@
+.chart {
+  margin-top: 26px;
+  width: 100%;
+  max-width: 320px;
+  pointer-events: auto;
+}
+.chart figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: var(--t-small);
+  color: var(--text);
+}
+.chart figcaption span {
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+.chart canvas {
+  display: block;
+  width: 100%;
+  height: 112px;
+  border-bottom: 1px solid var(--line-strong);
+  cursor: crosshair;
+}
+.chart dl {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+.chart dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+.chart i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.chart dd {
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

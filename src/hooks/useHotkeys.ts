@@ -14,7 +14,7 @@ export function useHotkeys(bindings: Bindings) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      const target = event.target as HTMLElement;
+      const target = event.target instanceof Element ? event.target : document.body;
       const key = event.key.toLowerCase();
       if (target.closest('input, textarea, select, [contenteditable]')) return;
       if ((key === ' ' || key === 'enter') && target.closest('button, a, [role="radio"], [role="switch"]')) return;

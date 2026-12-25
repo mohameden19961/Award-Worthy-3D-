@@ -19,6 +19,8 @@ interface Props {
   color?: string;
   /** Length of the two rails the strings hang from. */
   rail?: number;
+  /** Tag the balls for the energy meter, with the lowest point of the swing as zero height. */
+  rest?: boolean;
   onHit?: (at: Vector3, speed: number) => void;
 }
 
@@ -35,9 +37,9 @@ function Pendulum({
 }: {
   x: number;
   raised: boolean;
-  props: Required<Pick<Props, 'radius' | 'length' | 'angle' | 'restitution' | 'mass' | 'color'>> & Pick<Props, 'onHit'>;
+  props: Required<Pick<Props, 'radius' | 'length' | 'angle' | 'restitution' | 'mass' | 'color'>> & Pick<Props, 'onHit'> & { floor?: number };
 }) {
-  const { radius, length, angle, restitution, mass, color, onHit } = props;
+  const { radius, length, angle, restitution, mass, color, onHit, floor } = props;
   const anchor = useRef<RapierRigidBody>(null);
   const bob = useRef<RapierRigidBody>(null);
   const strings = useRef<Array<Mesh | null>>([]);
@@ -94,6 +96,7 @@ function Pendulum({
         angularDamping={0}
         position={[x + Math.sin(tilt) * length, length - Math.cos(tilt) * length, 0]}
         rotation={[0, 0, tilt]}
+        userData={{ rest: floor }}
         onCollisionEnter={() => {
           const v = bob.current?.linvel();
           const p = bob.current?.translation();
@@ -141,6 +144,7 @@ export function Cradle({
   mass = 1,
   color = '#d6d9e6',
   rail,
+  rest = false,
   onHit,
 }: Props) {
   const pitch = radius * 2 + GAP;
@@ -148,7 +152,7 @@ export function Cradle({
   return (
     <group position={position}>
       {Array.from({ length: count }, (_, i) => (
-        <Pendulum key={i} x={i * pitch - half} raised={i < lifted} props={{ radius, length, angle, restitution, mass, color, onHit }} />
+        <Pendulum key={i} x={i * pitch - half} raised={i < lifted} props={{ radius, length, angle, restitution, mass, color, onHit, floor: rest ? position[1] : undefined }} />
       ))}
       {[-0.9, 0.9].map((z) => (
         <mesh key={z} position={[0, length, z]} rotation={[0, 0, Math.PI / 2]} castShadow>

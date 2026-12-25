@@ -1,0 +1,69 @@
+.note,
+.terminal,
+.selectedNow {
+  font-size: var(--t-small);
+  line-height: 1.45;
+  color: var(--text-soft);
+}
+.note {
+  margin-top: -8px;
+  min-height: 2.9em;
+}
+.terminal,
+.selectedNow {
+  margin-top: -14px;
+  color: var(--muted);
+}
+.picker {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--t-small);
+}
+.picker span {
+  flex: 1;
+  text-align: center;
+  color: var(--text-soft);
+}
+.picker button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--text);
+  transition: background-color 0.2s;
+}
+.picker button:hover:not(:disabled),
+.picker button[aria-pressed='true'] {
+  background: var(--surface-3);
+}
+.picker button[aria-pressed='true'] {
+  color: var(--secondary);
+}
+.picker button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.landings {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: var(--t-small);
+}
+.landings h2 {
+  margin-bottom: 8px;
+  font-size: var(--t-small);
+  font-weight: 450;
+  color: var(--text-soft);
+}
+.landings p {
+  color: var(--muted);
+}
+.landings li {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+}
+.landings strong {
+  font-weight: 600;
+}
