@@ -49,7 +49,7 @@
 .collisionCopy p,
 .orbitsCopy p {
   margin: 20px 0 28px;
-  font-size: 1.125rem;
+  font-size: var(--t-read);
   line-height: 1.5;
   color: var(--text-soft);
 }
@@ -133,7 +133,7 @@
 }
 .studiesHead p {
   grid-column: 8 / -1;
-  font-size: 1.125rem;
+  font-size: var(--t-read);
   line-height: 1.5;
   color: var(--text-soft);
 }
@@ -166,7 +166,7 @@
   border: 1px solid var(--line-strong);
   border-radius: 24px;
   outline: none;
-  transition: border-color 0.2s;
+  transition: border-color var(--quick);
 }
 .search input::placeholder {
   color: var(--muted);
@@ -197,9 +197,9 @@
   min-height: 44px;
   padding: 0 18px;
   border-radius: 22px;
-  font-size: 0.9375rem;
+  font-size: var(--t-ui);
   color: var(--text-soft);
-  transition: background-color 0.2s, color 0.2s;
+  transition: background-color var(--quick), color var(--quick);
 }
 .topics button:hover {
   color: var(--text);
@@ -211,7 +211,7 @@
 }
 .count {
   margin-left: auto;
-  font-size: 0.9375rem;
+  font-size: var(--t-ui);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -232,7 +232,7 @@
   font-size: clamp(1.5rem, 2.3vw, 2.25rem);
   line-height: 1.05;
   font-variation-settings: 'wdth' 88, 'wght' 480;
-  transition: font-variation-settings 0.45s var(--ease-settle), color 0.25s;
+  transition: font-variation-settings var(--move) var(--ease-settle), color var(--quick);
 }
 .rowWatch {
   line-height: 1.45;
@@ -242,7 +242,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 0.9375rem;
+  font-size: var(--t-ui);
   color: var(--text-soft);
 }
 .rowLab i {
@@ -253,7 +253,7 @@
   background: var(--accent);
 }
 .row > svg {
-  transition: transform 0.45s var(--ease-settle);
+  transition: transform var(--move) var(--ease-settle);
 }
 @media (hover: hover) {
   .row:hover .rowTitle {
@@ -269,7 +269,7 @@
 }
 .empty {
   padding: 48px 0;
-  font-size: 1.125rem;
+  font-size: var(--t-read);
 }
 .empty p {
   margin-bottom: 16px;

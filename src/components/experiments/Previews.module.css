@@ -17,7 +17,7 @@
   color: var(--text-soft);
   pointer-events: none;
 }
-.reading output {
+.reading span {
   display: inline-block;
   min-width: 2.4em;
   font-weight: 600;

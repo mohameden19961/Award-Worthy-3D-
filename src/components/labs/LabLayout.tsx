@@ -1,9 +1,11 @@
 import { motion } from 'framer-motion';
-import { ChevronUp, Pause, Play, RotateCcw, type LucideIcon } from 'lucide-react';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { ChevronUp, Pause, Play, RotateCcw, Snail, type LucideIcon } from 'lucide-react';
+import { useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { TransitionLink } from '@/components/layout/PageTransition';
+import { Button } from '@/components/ui/Button';
 import { MassType, type MassProfile } from '@/components/ui/MassType';
+import { Toggle } from '@/components/ui/Toggle';
 import { EXPERIMENTS, type ExperimentId } from '@/data/experiments';
 import { useApp } from '@/store/app';
 import { useIsCompact } from '@/hooks/useMediaQuery';
@@ -30,7 +32,13 @@ interface Props {
   status: string;
   /** Something that just happened and may need an explanation or an undo. */
   notice?: Notice | null;
+  /** The same for events the picture already makes obvious. Only screen readers get it. */
+  spoken?: string;
+  /** Shown in the middle of the stage when there is nothing left to experiment with. */
+  empty?: { text: string; action: string; run: () => void } | false;
   paused: boolean;
+  /** How slow, e.g. "one fifth", while slow motion is on. */
+  slow?: string | false;
   onTogglePause: () => void;
   onReset: () => void;
   actions?: Action[];
@@ -41,13 +49,21 @@ interface Props {
 }
 
 /** The frame shared by the three laboratories: full-viewport stage, one instrument panel. */
-export function LabLayout({ id, profile, scene, controls, readouts, status, notice, paused, onTogglePause, onReset, actions = [], hint, shortcuts, children }: Props) {
+export function LabLayout({ id, profile, scene, controls, readouts, status, notice, spoken, empty, paused, slow, onTogglePause, onReset, actions = [], hint, shortcuts, children }: Props) {
   const lab = EXPERIMENTS[id];
   const { search } = useLocation();
   const compact = useIsCompact();
   const [open, setOpen] = useState(false);
+  const play = useRef<HTMLButtonElement>(null);
+  /** The button goes away with its message, so keyboard focus moves on to the controls. */
+  const act = (event: MouseEvent, run: () => void) => {
+    run();
+    if (event.detail === 0) play.current?.focus({ preventScroll: true });
+  };
   const ready = useApp((s) => s.ready);
   const webgl = useApp((s) => s.webgl);
+  const keys = useApp((s) => s.shortcuts);
+  const setKeys = useApp((s) => s.setShortcuts);
   const expanded = !compact || open;
 
   return (
@@ -70,14 +86,14 @@ export function LabLayout({ id, profile, scene, controls, readouts, status, noti
             transition={{ duration: 0.7, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
           >
             <div className={styles.transport}>
-              <button type="button" className={styles.play} onClick={onTogglePause} aria-label={paused ? 'Resume simulation' : 'Pause simulation'}>
+              <button ref={play} type="button" className={styles.play} onClick={onTogglePause} aria-label={paused ? 'Resume simulation' : 'Pause simulation'}>
                 {paused ? <Play size={20} fill="currentColor" /> : <Pause size={20} fill="currentColor" />}
               </button>
               <button type="button" className={styles.round} onClick={onReset} aria-label="Reset simulation" title="Reset">
                 <RotateCcw size={18} />
               </button>
               {actions.map(({ label, icon: Icon, onClick, disabled, pressed }) => (
-                <button key={label} type="button" className={styles.round} onClick={onClick} disabled={disabled} aria-label={label} title={label} aria-pressed={pressed}>
+                <button key={label} type="button" className={styles.round} onClick={disabled ? undefined : onClick} aria-disabled={disabled || undefined} aria-label={label} title={label} aria-pressed={pressed}>
                   <Icon size={18} />
                 </button>
               ))}
@@ -105,35 +121,57 @@ export function LabLayout({ id, profile, scene, controls, readouts, status, noti
           </aside>
         )}
 
-        <div className={styles.notice} role="status">
-          {notice && (
-            <p key={notice.id}>
-              {notice.text}
-              {notice.action && (
-                <button type="button" onClick={notice.action.run}>
-                  {notice.action.label}
-                </button>
-              )}
-            </p>
-          )}
-        </div>
-
-        {webgl && (
-          <div className={styles.hint}>
-            <p>{hint}</p>
-            <TransitionLink to={`${lab.to}${search}#explained`} className="link">
-              What is going on here?
-            </TransitionLink>
+        {webgl && empty && (
+          <div className={styles.empty}>
+            <p>{empty.text}</p>
+            <Button size="sm" onClick={(event) => act(event, empty.run)}>
+              {empty.action}
+            </Button>
           </div>
         )}
+        <p className="sr-only" role="status">
+          {spoken}
+        </p>
+        <div className={styles.foot}>
+          <div className={styles.notice} role="status">
+            {notice && (
+              <p key={notice.id}>
+                {notice.text}
+                {notice.action && (
+                  <button type="button" onClick={(event) => act(event, notice.action!.run)}>
+                    {notice.action.label}
+                  </button>
+                )}
+              </p>
+            )}
+          </div>
+          {webgl && (paused || slow) && (
+            // The panel already announces these. Here they sit where the eyes are.
+            <div className={styles.state} aria-hidden="true">
+              {paused ? <Pause size={14} fill="currentColor" /> : <Snail size={16} />}
+              {paused ? 'Paused' : `Slow motion, ${slow} speed`}
+            </div>
+          )}
+          {webgl && (
+            <div className={styles.hint}>
+              <p>{hint}</p>
+              <TransitionLink to={`${lab.to}${search}#explained`} className="link">
+                What is going on here?
+              </TransitionLink>
+            </div>
+          )}
+        </div>
       </section>
 
       <section id="explained" className={`wrap ${styles.explained}`}>
         {children}
         {webgl && (
           <div className={styles.keys}>
-            <h2>Keyboard</h2>
-            <dl>
+            <div className={styles.keysHead}>
+              <h2>Keyboard</h2>
+              <Toggle label="Single-key shortcuts" checked={keys} onChange={setKeys} />
+            </div>
+            <dl data-off={!keys || undefined}>
               {shortcuts.map(([keys, does]) => (
                 <div key={keys}>
                   <dt>

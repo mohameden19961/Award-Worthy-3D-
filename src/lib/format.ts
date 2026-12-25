@@ -14,6 +14,9 @@ export function fixed(value: number, digits = 1) {
   return Number(v) === 0 ? (0).toFixed(digits) : v.replace('-', '−');
 }
 
+/** "A", "A and B", "A, B and C". */
+export const listOf = (names: string[]) => (names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+
 /** Seconds to a readable duration across twelve orders of magnitude. */
 export function duration(seconds: number) {
   if (seconds >= 0.1) return `${seconds.toFixed(2)} s`;

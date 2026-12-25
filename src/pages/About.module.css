@@ -19,7 +19,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(var(--bg) 2%, rgb(8 9 13 / 0.55) 34%, transparent 58%, transparent 82%, var(--bg));
+  background: linear-gradient(var(--bg) 2%, rgb(var(--bg-rgb) / 0.55) 34%, transparent 58%, transparent 82%, var(--bg));
 }
 .heroCopy {
   position: relative;
@@ -44,7 +44,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 24px;
   margin-top: clamp(32px, 5vw, 80px);
-  font-size: 1.125rem;
+  font-size: var(--t-read);
   color: var(--text-soft);
 }
 .portrait {
@@ -72,7 +72,7 @@
 }
 .methodHead p {
   grid-column: 8 / -1;
-  font-size: 1.125rem;
+  font-size: var(--t-read);
   color: var(--text-soft);
 }
 .methodNote {
@@ -117,7 +117,7 @@
 .missionCopy h2,
 .visionCopy h2 {
   margin-bottom: 14px;
-  font-size: 1.125rem;
+  font-size: var(--t-read);
   font-weight: 600;
   color: var(--primary);
 }
@@ -128,7 +128,7 @@
 .visionCopy p:last-child {
   max-width: 44ch;
   margin-top: 24px;
-  font-size: 1.125rem;
+  font-size: var(--t-read);
   color: var(--text-soft);
 }
 
@@ -150,7 +150,7 @@
 }
 .questionsHead p {
   grid-column: 8 / -1;
-  font-size: 1.125rem;
+  font-size: var(--t-read);
   color: var(--text-soft);
 }
 
@@ -171,7 +171,7 @@
 }
 .ledger h3 {
   padding-bottom: 14px;
-  font-size: 1.125rem;
+  font-size: var(--t-read);
   border-bottom: 1px solid var(--line-strong);
 }
 .ledger dl > div {

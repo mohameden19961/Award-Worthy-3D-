@@ -34,10 +34,19 @@ export function Button({
   size = 'md',
   icon,
   className,
+  disabled,
+  onClick,
   ...rest
 }: Common & ButtonHTMLAttributes<HTMLButtonElement>) {
+  // Kept focusable when unavailable: a button that disables itself would drop the keyboard's place.
   return (
-    <button type="button" className={classes(variant, size, className)} {...rest}>
+    <button
+      type="button"
+      className={classes(variant, size, className)}
+      aria-disabled={disabled || undefined}
+      onClick={(event) => (disabled ? event.preventDefault() : onClick?.(event))}
+      {...rest}
+    >
       <Inner icon={icon}>{children}</Inner>
     </button>
   );

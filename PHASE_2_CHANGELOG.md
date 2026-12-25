@@ -41,3 +41,16 @@ Physics:
 - **Tests:** 70 to 118. New ones run the real engine at the limits of the controls: the lightest and heaviest spheres thrown at full speed under 30 m/s², a mass ratio of 48, orbits up to eccentricity 0.82 over ten laps, and paths without a conic section.
 
 One existing test changed: the check that internal forces cancel now calls the new function and compares bodies of different sizes, which the old formula would have failed.
+
+## Stage 4. Interface and design system
+
+- **Settings (`R3`, `X1`).** A panel in the header holds picture quality (Auto, Low, Medium, High, Ultra), impact sounds and single-key shortcuts. It reports the tier in use and the measured frame rate, and says so when no graphics chip is available. Choices stay on the device.
+- **Tokens (`U1`).** Interface text sizes, radii, outlines, durations, veils and the "steel" of draggable handles are now tokens, used in 34 stylesheets. Display sizes fitted to their words stay as they are. Pictures of nine pages at two widths, before and after, differ only where near-identical text sizes were merged.
+- **States on the scene (`U2`).** Paused and slow motion are shown on the scene itself. An empty gravity lab says so and offers to bring the spheres back.
+- **Undo.** Removing a sphere or probe can be undone with a button or <kbd>U</kbd>. It returns where it was, with the speed it had.
+- **Losses are explained.** When planets or probes hit the star or leave, a message names them. Several at once share one message.
+- **Sliders answer the keyboard at a useful pace.** An arrow key moves a hundredth of the range. The gravity slider needed 3,000 presses from end to end and now needs 100. Shift gives the fine step back.
+- **Shortcuts survive a click on a slider.** After any slider or option had been used, no shortcut worked until something else was clicked. A focused control now keeps only the keys it uses itself.
+- **Buttons keep the keyboard's place.** Buttons that become unavailable after use stay focusable, so focus no longer drops to the top of the page.
+- **Focus rings follow the shape** they surround, everywhere.
+- **On phones and tablets,** a link no longer shows through the open instrument panel, and messages appear above it.

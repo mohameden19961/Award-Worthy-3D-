@@ -10,6 +10,7 @@ import { useApp } from '@/store/app';
 import styles from './Header.module.css';
 import { MobileNavigation } from './Navigation';
 import { TransitionLink } from './PageTransition';
+import { Settings } from './Settings';
 
 export function Header() {
   const { pathname } = useLocation();
@@ -54,6 +55,7 @@ export function Header() {
         <button type="button" className={styles.sound} onClick={toggleSound} aria-pressed={sound} aria-label="Impact sounds" title={sound ? 'Mute impacts' : 'Hear impacts'}>
           {sound ? <Volume2 size={18} /> : <VolumeX size={18} />}
         </button>
+        <Settings />
         <ButtonLink to="/experiments" size="sm" className={styles.cta}>
           Enter the Lab
         </ButtonLink>

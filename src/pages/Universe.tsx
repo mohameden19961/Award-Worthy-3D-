@@ -186,7 +186,7 @@ export default function Universe() {
 
         {webgl && (
           <div className={styles.tools}>
-            <button type="button" onClick={() => setSelected(null)} disabled={!object} aria-label="See all nine objects" title="See all nine">
+            <button type="button" onClick={() => setSelected(null)} aria-disabled={!object || undefined} aria-label="See all nine objects" title="See all nine">
               <Orbit size={18} />
             </button>
             <button type="button" onClick={() => scene.current?.zoom(1.35)} aria-label="Zoom in">

@@ -1,0 +1,14 @@
+.scrub {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+:has(> .scrub:focus-visible) {
+  outline: 2px solid var(--secondary);
+  outline-offset: 4px;
+}

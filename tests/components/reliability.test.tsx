@@ -110,7 +110,7 @@ describe('addresses', () => {
 
 describe('notices', () => {
   function Panel() {
-    const { notice, say } = useNotice(5);
+    const { notice, say } = useNotice();
     return (
       <>
         <button type="button" onClick={() => say('Returned')}>Say</button>
@@ -123,7 +123,7 @@ describe('notices', () => {
     render(<Panel />);
     act(() => screen.getByText('Say').click());
     expect(screen.queryByText('Returned')).not.toBeNull();
-    act(() => void vi.advanceTimersByTime(5100));
+    act(() => void vi.advanceTimersByTime(7100));
     expect(screen.queryByText('Returned')).toBeNull();
   });
 });

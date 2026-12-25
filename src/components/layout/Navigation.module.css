@@ -13,7 +13,7 @@
   height: 2px;
   background: var(--text);
   border-radius: 2px;
-  transition: transform 0.45s var(--ease-settle);
+  transition: transform var(--move) var(--ease-settle);
 }
 .trigger span:first-child {
   transform: translateY(-4px);
@@ -62,7 +62,7 @@
 .labs a {
   display: block;
   padding: 10px 0;
-  font-size: 1.0625rem;
+  font-size: var(--t-read);
   font-weight: 550;
 }
 

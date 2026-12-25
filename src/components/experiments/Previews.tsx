@@ -1,5 +1,6 @@
 import { useRef, type RefObject } from 'react';
 import { useLoop } from '@/hooks/useLoop';
+import { Scrub } from '@/components/ui/Scrub';
 import { useReducedMotion } from '@/hooks/useMediaQuery';
 import { clamp, damp, lerp, TAU } from '@/lib/math';
 import { trueAnomaly } from '@/physics/kepler';
@@ -30,7 +31,7 @@ function useCanvas(ref: RefObject<HTMLCanvasElement | null>, draw: Draw, active:
   );
 }
 
-const local = (event: React.PointerEvent<HTMLCanvasElement>) => {
+const local = (event: React.PointerEvent<HTMLElement>) => {
   const box = event.currentTarget.getBoundingClientRect();
   return { x: event.clientX - box.left, y: event.clientY - box.top };
 };
@@ -151,7 +152,8 @@ export function StrobeBounce() {
   const reduced = useReducedMotion();
   const target = useRef(0.82);
   const e = useRef(0.82);
-  const reading = useRef<HTMLOutputElement>(null);
+  const reading = useRef<HTMLSpanElement>(null);
+  const aim = (value: number) => (target.current = value);
 
   useCanvas(
     canvas,
@@ -221,11 +223,19 @@ export function StrobeBounce() {
         className={styles.canvas}
         role="img"
         aria-label="A strobe photograph of a bouncing ball. Each bounce is lower than the last."
-        onPointerMove={(event) => (target.current = clamp(0.35 + (local(event).x / event.currentTarget.clientWidth) * 0.62, 0.35, 0.97))}
-        onPointerLeave={() => (target.current = 0.82)}
+      />
+      <Scrub
+        aria-label="Restitution of the bouncing ball"
+        min={0.35}
+        max={0.97}
+        step={0.01}
+        defaultValue={0.82}
+        onChange={(event) => aim(Number(event.target.value))}
+        onPointerMove={(event) => aim(clamp(0.35 + (local(event).x / event.currentTarget.clientWidth) * 0.62, 0.35, 0.97))}
+        onPointerLeave={(event) => aim(Number(event.currentTarget.value))}
       />
       <p className={styles.reading}>
-        Restitution <output ref={reading}>0.82</output>
+        Restitution <span ref={reading}>0.82</span>
       </p>
     </div>
   );
@@ -242,7 +252,8 @@ export function KeplerSweep() {
   const target = useRef(0.56);
   const e = useRef(0.56);
   const phase = useRef(1);
-  const reading = useRef<HTMLOutputElement>(null);
+  const reading = useRef<HTMLSpanElement>(null);
+  const aim = (value: number) => (target.current = value);
 
   useCanvas(
     canvas,
@@ -310,11 +321,19 @@ export function KeplerSweep() {
         className={styles.canvas}
         role="img"
         aria-label="A planet sweeping out sixteen wedges of equal area around a star."
-        onPointerMove={(event) => (target.current = clamp((local(event).x / event.currentTarget.clientWidth) * 0.82, 0, 0.8))}
-        onPointerLeave={() => (target.current = 0.56)}
+      />
+      <Scrub
+        aria-label="Eccentricity of the orbit"
+        min={0}
+        max={0.8}
+        step={0.01}
+        defaultValue={0.56}
+        onChange={(event) => aim(Number(event.target.value))}
+        onPointerMove={(event) => aim(clamp((local(event).x / event.currentTarget.clientWidth) * 0.82, 0, 0.8))}
+        onPointerLeave={(event) => aim(Number(event.currentTarget.value))}
       />
       <p className={styles.reading}>
-        Eccentricity <output ref={reading}>0.56</output>
+        Eccentricity <span ref={reading}>0.56</span>
       </p>
     </div>
   );

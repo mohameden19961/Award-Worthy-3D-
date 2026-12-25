@@ -19,14 +19,14 @@
   display: grid;
   place-items: center;
   min-height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
+  padding: 0 var(--option-pad, 14px);
+  border-radius: var(--round);
   font-size: var(--t-small);
   font-weight: 550;
   color: var(--muted);
   cursor: pointer;
   text-align: center;
-  transition: color 0.25s;
+  transition: color var(--quick);
 }
 .option:hover {
   color: var(--text);
@@ -48,7 +48,7 @@
   position: absolute;
   inset: 0;
   background: var(--text);
-  border-radius: 999px;
+  border-radius: var(--round);
 }
 .text {
   position: relative;

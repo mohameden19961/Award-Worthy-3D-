@@ -1,5 +1,5 @@
 import { Aperture, Box, Circle, Cylinder, Snail, Zap } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { CollisionDiagram } from '@/components/diagrams/CollisionDiagram';
 import { EnergyChart } from '@/components/labs/EnergyChart';
@@ -59,6 +59,23 @@ function Tally() {
   );
 }
 
+/** What a launch led to, in words, once everything has come to rest. */
+function useOutcome(launched: number) {
+  const [outcome, setOutcome] = useState('');
+  useEffect(() => {
+    if (!launched) return;
+    let peak = 0;
+    let done = false;
+    return useCollisionTelemetry.subscribe(({ now, impacts, hardest }) => {
+      peak = Math.max(peak, now.kinetic);
+      if (done || peak < 1 || now.kinetic > peak * 0.01) return;
+      done = true;
+      setOutcome(`At rest again. ${impacts} impacts, the hardest at ${fixed(hardest)} metres per second. Heat and sound took ${fixed(now.heat, 0)} joules.`);
+    });
+  }, [launched]);
+  return launched ? outcome : '';
+}
+
 export default function Collision() {
   const [params] = useSearchParams();
   const compact = useIsCompact();
@@ -77,6 +94,8 @@ export default function Collision() {
   const [paused, setPaused] = useState(false);
   const [slow, setSlow] = useState(false);
   const [strobe, setStrobe] = useState(true);
+  /** Counts launches. Zero again whenever the setup starts over. */
+  const [launched, setLaunched] = useState(0);
 
   const [shape, setShape] = useState<ShapeId>('box');
   const [size, setSize] = useState(0.45);
@@ -85,6 +104,7 @@ export default function Collision() {
   useAddress({ setup: setup === 'break' ? undefined : setup });
 
   const cradle = setup === 'cradle';
+  const spoken = useOutcome(launched);
   const placed = pieces.filter((p) => p.tone === 'copper' && !p.striker).length;
   const full = placed >= EXTRA;
 
@@ -100,6 +120,7 @@ export default function Collision() {
   const restart = (id: SetupId = setup) => {
     setPieces(buildSetup(id, 5));
     setPaused(false);
+    setLaunched(0);
     setRun((n) => n + 1);
   };
   const place = (x: number, z: number) => {
@@ -114,7 +135,10 @@ export default function Collision() {
   const launch = () => {
     setPaused(false);
     if (cradle) restart();
-    else scene.current?.launch(speed);
+    else {
+      scene.current?.launch(speed);
+      setLaunched((n) => n + 1);
+    }
   };
   const lift = (count: number) => {
     setLifted(count);
@@ -140,6 +164,8 @@ export default function Collision() {
       paused={paused}
       onTogglePause={() => setPaused((v) => !v)}
       onReset={() => restart()}
+      spoken={spoken}
+      slow={slow && 'one eighth'}
       status={cradle ? '5 steel balls' : `${pieces.length} objects`}
       actions={[
         { label: 'Slow motion', icon: Snail, onClick: () => setSlow((v) => !v), pressed: slow },

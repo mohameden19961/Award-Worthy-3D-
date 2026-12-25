@@ -76,6 +76,8 @@ const RegistryContext = createContext<RefObject<Registry> | null>(null);
 
 export interface GravityLabHandle {
   nudge: (id: number, direction: [number, number, number]) => void;
+  /** Where a sphere is and how it moves right now, so that it can be put back later. */
+  motion: (id: number) => Pick<BodySpec, 'position' | 'velocity'> | null;
   zoom: (factor: number) => void;
 }
 
@@ -618,6 +620,13 @@ export function GravityLabScene({ world, gravity, bodies, run, selected, paused,
         if (!entry) return;
         const v = entry.body.linvel();
         entry.body.setLinvel(limitSpeed({ x: v.x + x * PUSH, y: v.y + y * PUSH, z: v.z + z * PUSH }, MAX_THROW), true);
+      },
+      motion: (id) => {
+        const body = registry.current.get(id)?.body;
+        if (!body) return null;
+        const p = body.translation();
+        const v = body.linvel();
+        return { position: [p.x, p.y, p.z], velocity: [v.x, v.y, v.z] };
       },
       zoom: (factor) => zoomBy(controls, factor),
     }),

@@ -26,6 +26,8 @@ export type OrbitView = 'free' | 'top' | 'edge' | 'ride';
 export interface OrbitsLabHandle {
   /** Gives bodies a new sideways speed, as a multiple of circular speed. Lost planets start over. */
   setSpeed: (ratio: number, id: string | null) => void;
+  /** Where a body is and how it moves right now, so that it can be put back later. */
+  motion: (id: string) => { position: Vec3; velocity: Vec3 } | null;
   zoom: (factor: number) => void;
 }
 
@@ -42,7 +44,8 @@ interface Props {
   aiming: boolean;
   onSelect: (id: string) => void;
   onLaunch: (position: Vec3, velocity: Vec3) => void;
-  onLost: (id: string) => void;
+  /** A body hit the star or left the system. */
+  onLost: (body: OrbitBody, state: 'fell' | 'gone') => void;
   ref?: Ref<OrbitsLabHandle>;
 }
 
@@ -314,7 +317,7 @@ function EqualAreas({ registry, id, mu, on, run }: { registry: RefObject<Registr
 /* ------------------------------------------------------------------ Readings */
 
 /** Watches for bodies that fall in or leave, and publishes every orbit's numbers. */
-function Readings({ registry, mu, onLost, flash }: { registry: RefObject<Registry>; mu: number; onLost: (id: string) => void; flash: RefObject<(at: Vec3) => void> }) {
+function Readings({ registry, mu, onLost, flash }: { registry: RefObject<Registry>; mu: number; onLost: Props['onLost']; flash: RefObject<(at: Vec3) => void> }) {
   const clock = useRef(0);
   useAfterPhysicsStep(() => {
     for (const entry of registry.current.values()) {
@@ -325,7 +328,7 @@ function Readings({ registry, mu, onLost, flash }: { registry: RefObject<Registr
       entry.state = r < EDGE ? 'fell' : 'gone';
       if (entry.state === 'fell') flash.current(p);
       entry.body.setEnabled(false);
-      if (!entry.spec.look) onLost(entry.spec.id);
+      onLost(entry.spec, entry.state);
     }
   });
   useFrame((_, delta) => {
@@ -531,6 +534,12 @@ export function OrbitsLabScene({ bodies, run, mu, rate, paused, mutual, areas, v
         }
         entry.state = 'bound';
       }
+    },
+    motion(id) {
+      const body = registry.current.get(id)?.body;
+      if (!body) return null;
+      const { x, y, z } = body.translation();
+      return { position: { x, y, z }, velocity: trueVelocity(body, mu) };
     },
     zoom: (factor) => zoomBy(controls, factor),
   }));

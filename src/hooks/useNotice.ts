@@ -9,15 +9,15 @@ export interface Notice {
 
 let nextId = 1;
 
-/** One short message at a time about something that just happened, cleared after a while. */
-export function useNotice(seconds = 7) {
+/** One short message at a time about something that just happened. One that offers an action stays longer. */
+export function useNotice() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const say = useCallback((text: string, action?: Notice['action']) => setNotice({ id: nextId++, text, action }), []);
   const clear = useCallback(() => setNotice(null), []);
   useEffect(() => {
     if (!notice) return;
-    const id = window.setTimeout(clear, seconds * 1000);
+    const id = window.setTimeout(clear, notice.action ? 25_000 : 7_000);
     return () => window.clearTimeout(id);
-  }, [notice, seconds, clear]);
+  }, [notice, clear]);
   return { notice, say, clear };
 }
