@@ -13,7 +13,7 @@ import { Stars } from '@/components/three/Stars';
 import { Tag } from '@/components/three/Tag';
 import { useIsCompact, useReducedMotion } from '@/hooks/useMediaQuery';
 import type { Attractor } from '@/physics/forces';
-import { circularSpeed, orbitFromState, sampleOrbit } from '@/physics/kepler';
+import { circularSpeed, type Orbit, orbitFromState, samePath, sampleOrbit } from '@/physics/kepler';
 import { fromEngine, toEngine } from '@/physics/leapfrog';
 import { describeOrbit, EDGE, hitsStar, launchState, orbitalAccelerations, PLANETS, STAR_RADIUS, withSpeed, type OrbitBody } from '@/physics/orbitSystem';
 import type { Vec3 } from '@/physics/vec';
@@ -117,7 +117,7 @@ function OrbitingBody({ spec, selected, registry, mu, aiming, label, onSelect }:
   const path = useMemo(() => makeLine(PATH_POINTS, false), []);
   const trail = useMemo(() => makeLine(TRAIL_POINTS, true), []);
   const tint = useMemo(() => new Color(spec.color), [spec.color]);
-  const clock = useRef({ trail: 0, path: 1, filled: false, grown: false }).current;
+  const clock = useRef({ trail: 0, path: 1, filled: false, grown: false, drawn: null as Orbit | null }).current;
   /** The launch, as the engine wants it. Later changes to gravity must not repeat it. */
   const [start] = useState(() => ({ at: spec.position, velocity: toEngine(spec.position, spec.velocity, mu, STEP) }));
 
@@ -176,8 +176,12 @@ function OrbitingBody({ spec, selected, registry, mu, aiming, label, onSelect }:
     if (clock.path < 0.05) return;
     clock.path = 0;
     const orbit = orbitFromState(body.current.translation(), trueVelocity(body.current, mu), mu);
-    sampleOrbit(orbit, PATH_POINTS, EDGE, path.geometry.attributes.position.array as Float32Array);
-    path.geometry.attributes.position.needsUpdate = true;
+    // An undisturbed orbit keeps its shape, so its line is worked out and sent to the GPU once.
+    if (!clock.drawn || !samePath(clock.drawn, orbit)) {
+      sampleOrbit(orbit, PATH_POINTS, EDGE, path.geometry.attributes.position.array as Float32Array);
+      path.geometry.attributes.position.needsUpdate = true;
+      clock.drawn = orbit;
+    }
     const material = path.material as LineBasicMaterial;
     material.color.set(hitsStar(orbit.bound, orbit.periapsis, orbit.inbound) ? '#ff5a4a' : orbit.bound ? '#7f8fc4' : '#ffb27a');
     material.opacity = selected ? 0.95 : 0.34;

@@ -113,6 +113,22 @@ export function sampleOrbit(orbit: Orbit, count: number, maxRadius: number, out:
   }
 }
 
+/**
+ * Whether two orbits would draw the same line, to about a ten-thousandth of its size. The direction of
+ * periapsis alone does not count: on a circle it is arbitrary.
+ */
+export function samePath(a: Orbit, b: Orbit) {
+  const straight = a.e === Infinity;
+  if (straight !== (b.e === Infinity) || a.bound !== b.bound) return false;
+  const near = (x: number, y: number) => Math.abs(x - y) <= 1e-4 * Math.max(1, Math.abs(x));
+  if (!straight && !near(a.p, b.p)) return false;
+  if (a.bound && !near(a.apoapsis, b.apoapsis)) return false;
+  const reach = (o: Orbit) => scale(o.toPeriapsis, straight ? o.periapsis : o.e);
+  const facing = (o: Orbit) => (straight ? o.ahead : cross(o.toPeriapsis, o.ahead));
+  const [ra, rb, fa, fb] = [reach(a), reach(b), facing(a), facing(b)];
+  return (['x', 'y', 'z'] as const).every((k) => near(ra[k], rb[k]) && near(fa[k], fb[k]));
+}
+
 /** Solves Kepler's equation M = E - e sin E and returns the true anomaly. */
 export function trueAnomaly(meanAnomaly: number, e: number) {
   const M = meanAnomaly - 2 * Math.PI * Math.round(meanAnomaly / (2 * Math.PI));

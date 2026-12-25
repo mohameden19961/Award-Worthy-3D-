@@ -7,7 +7,7 @@ import { TransitionProvider } from '@/components/layout/PageTransition';
 import { PageErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { GraphicsNotice } from '@/components/ui/GraphicsNotice';
 import { LoadingScreen, PageLoading } from '@/components/ui/LoadingScreen';
-import { documentTitle } from '@/data/site';
+import { describePage } from '@/lib/head';
 import { preloadRapier } from '@/physics/rapier';
 import { matchRoute, NOT_FOUND, ROUTES } from '@/routes';
 import { useApp } from '@/store/app';
@@ -27,7 +27,7 @@ function Pages() {
   const menuOpen = useApp((s) => s.menuOpen);
 
   useEffect(() => {
-    document.title = documentTitle(route);
+    describePage(route);
     if (first.current) {
       first.current = false;
       return;

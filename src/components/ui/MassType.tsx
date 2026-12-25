@@ -166,8 +166,12 @@ export function MassType({
       });
     };
 
+    /** While they grow, letters stand in their final places, so the line forms without pushing itself along. */
+    const hold = (on: boolean) => glyphs.forEach((g) => (g.el.style.width = on ? `${g.advance}px` : ''));
+
     const measure = () => {
       if (disposed) return;
+      hold(false);
       available = container.clientWidth;
       if (!available) return;
       fontSize = parseFloat(getComputedStyle(container).fontSize);
@@ -202,6 +206,7 @@ export function MassType({
         g.y = r.top + r.height / 2 - box.top;
       });
       growth = savedGrowth;
+      hold(growth < 1);
       paint(at);
       container.dataset.measured = 'true';
       wake();
@@ -216,6 +221,7 @@ export function MassType({
       if (growth < 1 && readyRef.current) {
         started ||= now;
         growth = clamp((now - started) / 1300, 0, 1);
+        if (growth === 1) hold(false);
         busy = true;
       } else if (growth < 1) busy = true;
 

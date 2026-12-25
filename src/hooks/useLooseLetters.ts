@@ -1,7 +1,7 @@
 import gsap from 'gsap';
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { LetterWorld } from '@/physics/letterWorld';
-import { preloadRapier } from '@/physics/rapier';
+import { retryRapier } from '@/physics/rapier';
 import { lessMotion } from '@/hooks/useMediaQuery';
 
 /**
@@ -32,7 +32,7 @@ export function useLooseLetters(stage: RefObject<HTMLElement | null>, gravity: n
   const release = useCallback(
     async (x?: number, y?: number) => {
       if (!stage.current || world.current) return;
-      const rapier = await preloadRapier();
+      const rapier = await retryRapier();
       const host = stage.current;
       if (!host || world.current) return;
       gsap.killTweensOf(glyphs());

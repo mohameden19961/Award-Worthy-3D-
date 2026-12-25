@@ -4,7 +4,9 @@ import { useApp } from '@/store/app';
 import styles from './LoadingScreen.module.css';
 
 const WORD = Array.from('GRAVITY LAB');
-const MIN_VISIBLE_MS = 1100;
+/** The wordmark needs about a second to form. Time already spent on a slow line counts toward it. */
+const FORMING_MS = 1100;
+const MIN_VISIBLE_MS = 300;
 const GIVE_UP_MS = 9000;
 
 interface Props {
@@ -33,7 +35,8 @@ export function LoadingScreen({ tasks, note }: Props) {
         .catch(() => undefined)
         .finally(() => (settled += 1)),
     );
-    const begin = performance.now();
+    const begin = performance.now(); // Milliseconds since the address was opened.
+    const least = Math.max(MIN_VISIBLE_MS, FORMING_MS - begin);
     let finished = false;
     void Promise.race([Promise.all(jobs), new Promise((r) => setTimeout(r, GIVE_UP_MS))]).then(() => (finished = true));
 
@@ -44,12 +47,12 @@ export function LoadingScreen({ tasks, note }: Props) {
       last = now;
       const elapsed = now - begin;
       const real = finished ? 1 : settled / tasks.length;
-      const target = Math.min(real, elapsed / MIN_VISIBLE_MS);
+      const target = Math.min(real, elapsed / least);
       // Creep a little while a long task runs, so the screen never looks frozen.
       const creep = Math.min(0.92, target + 0.12 * (1 - Math.exp(-elapsed / 2500)));
       const goal = finished ? target : creep;
       shown += (goal - shown) * (1 - Math.exp(-8 * dt));
-      if (finished && elapsed > MIN_VISIBLE_MS && shown > 0.985) shown = 1;
+      if (finished && elapsed > least && shown > 0.985) shown = 1;
 
       word.current?.querySelectorAll<HTMLSpanElement>('span').forEach((glyph, i) => {
         const local = Math.min(1, Math.max(0, shown * 1.7 - (i / WORD.length) * 0.7));

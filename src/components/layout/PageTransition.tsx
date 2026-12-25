@@ -1,4 +1,3 @@
-import { gsap } from 'gsap';
 import {
   createContext,
   useCallback,
@@ -27,39 +26,8 @@ export const useTransitionNavigate = () => useContext(TransitionContext).go;
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 const pathOf = (to: string | null) => (to ?? '').split(/[?#]/)[0];
 
-type Shape = SVGPathElement | null;
-
-/** Draws the sheet with its lower edge at `y`, sagging by `sag`, in per cent of the window. */
-function drawSheet(sheet: Shape, hem: Shape, y: number, sag: number, entering: boolean) {
-  const curve = `${y} Q 50 ${y + sag * 2} 0 ${y}`;
-  sheet?.setAttribute('d', entering ? `M 0 -30 H 100 V ${curve} Z` : `M 0 130 H 100 V ${curve} Z`);
-  hem?.setAttribute('d', `M 100 ${curve}`);
-}
-
-/** The sheet falls over the page. */
-async function cover(el: HTMLElement, sheet: Shape, hem: Shape) {
-  const state = { y: -6, sag: 0 };
-  const label = el.querySelector('[data-curtain-label]');
-  el.style.visibility = 'visible';
-  drawSheet(sheet, hem, state.y, state.sag, true);
-  await gsap
-    .timeline({ onUpdate: () => drawSheet(sheet, hem, state.y, state.sag, true) })
-    .to(state, { y: 118, duration: 0.62, ease: 'power2.in' })
-    .to(state, { sag: 11, duration: 0.34, ease: 'sine.out' }, 0)
-    .to(state, { sag: 0, duration: 0.28, ease: 'sine.in' }, 0.34)
-    .fromTo(label, { yPercent: -130 }, { yPercent: 0, duration: 0.5, ease: 'power3.out' }, 0.4);
-}
-
-/** It keeps falling, out of the bottom. */
-async function reveal(el: HTMLElement, sheet: Shape, hem: Shape) {
-  const state = { y: -22, sag: 0 };
-  await gsap
-    .timeline({ onUpdate: () => drawSheet(sheet, hem, state.y, state.sag, false) })
-    .to(el.querySelector('[data-curtain-label]'), { yPercent: 130, duration: 0.42, ease: 'power2.in' }, 0)
-    .to(state, { y: 124, duration: 0.7, ease: 'power2.in' }, 0.1)
-    .to(state, { sag: 10, duration: 0.4, ease: 'sine.out' }, 0.1)
-    .to(state, { sag: 2, duration: 0.3, ease: 'sine.in' }, 0.5);
-}
+/** The animation library is only needed for the curtain, so it stays out of the first download. */
+const loadCurtain = () => import('./curtain');
 
 /**
  * The curtain is a heavy sheet. It drops in from the top, covers the old page while
@@ -87,9 +55,9 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
     const el = root.current;
     try {
       while (wanted.current !== null) {
-        const animate = el !== null && !lessMotion();
+        const curtain = el !== null && !lessMotion() ? await loadCurtain().catch(() => null) : null;
         setName(matchRoute(pathOf(wanted.current)).curtain);
-        if (animate) await cover(el, sheet.current, hem.current);
+        if (el && curtain) await curtain.cover(el, sheet.current, hem.current);
 
         // Keep loading until the destination stops changing.
         let to: string;
@@ -107,10 +75,10 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
         const hash = to.split('#')[1];
         window.scrollTo({ top: 0, behavior: 'instant' });
         if (hash) document.getElementById(hash)?.scrollIntoView({ behavior: 'instant' });
-        if (animate) {
+        if (el && curtain) {
           await nextFrame();
           await nextFrame();
-          await reveal(el, sheet.current, hem.current);
+          await curtain.reveal(el, sheet.current, hem.current);
         }
       }
     } finally {
@@ -161,7 +129,10 @@ type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & { to: s
 export function TransitionLink({ to, onClick, onPointerEnter, onFocus, children, ...rest }: LinkProps) {
   const href = useHref(to);
   const go = useTransitionNavigate();
-  const preload = () => void matchRoute(pathOf(to)).load().catch(() => undefined);
+  const preload = () => {
+    matchRoute(pathOf(to)).load().catch(() => undefined);
+    if (!lessMotion()) loadCurtain().catch(() => undefined);
+  };
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(event);

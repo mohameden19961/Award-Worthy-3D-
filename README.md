@@ -13,9 +13,13 @@
 - [Numerical method](#numerical-method)
 - [Validation](#validation)
 - [Architecture](#architecture)
-- [Getting started](#getting-started)
+- [Installation](#installation)
+- [Development](#development)
+- [Production build](#production-build)
 - [Testing](#testing)
-- [Assumptions and limits](#assumptions-and-limits)
+- [Performance configuration](#performance-configuration)
+- [Known limitations](#known-limitations)
+- [Project reports](#project-reports)
 - [Credits](#credits)
 
 ## Overview
@@ -57,7 +61,7 @@ All spheres share one density, so their terminal velocity grows as $`m^{1/6}`$. 
 | Jupiter, at the 1 bar level | 24.79 | 0.16 |
 | Deep space | none; spheres attract each other | 0 |
 
-**Mutual attraction.** In deep space, every pair of spheres attracts. A softening length $`\varepsilon = 0.6`$ m keeps the force finite when two bodies touch:
+**Mutual attraction.** In deep space, every pair of spheres attracts. A softening length $`\varepsilon = 0.6`$ m keeps the force finite when two bodies touch. Both bodies of a pair use the same one, so Newton's third law holds at every distance:
 
 ```math
 \mathbf F_{ij} = G\,m_i m_j\,\frac{\mathbf r_j - \mathbf r_i}{\left(\lVert\mathbf r_j - \mathbf r_i\rVert^2 + \varepsilon^2\right)^{3/2}}
@@ -132,13 +136,23 @@ Each figure is derived in [`src/data/universe.ts`](src/data/universe.ts) from th
 \ddot{\mathbf x} = -\frac32\,h^2\,\frac{\mathbf x}{\lVert\mathbf x\rVert^5}
 ```
 
-This is why the far side of the disk appears above and below the shadow. The disk also shows the Doppler effect and gravitational redshift. Rays take 48, 80 or 110 steps, depending on the quality level.
+This is why the far side of the disk appears above and below the shadow. The disk also shows the Doppler effect and gravitational redshift. Rays take 48, 80, 110 or 140 steps, depending on the quality level.
 
 ## Numerical method
 
-**Fixed time step.** Rapier advances in steps of 1/240 s with six solver iterations, whatever the screen's refresh rate. The gravity lab uses 1/120 s on low and medium quality. A long frame is clamped, so a slow device runs in slow motion instead of becoming unstable. Steps are taken one at a time, because the engine reports contacts only after each call and a fast bounce could otherwise be missed.
+**Fixed time step.** Rapier advances in steps of 1/240 s with six solver iterations, whatever the screen's refresh rate and the quality level. Steps are taken one at a time, because the engine reports contacts only after each call and a fast bounce could otherwise be missed. Stepping may use at most 10 ms of a frame, so a slow device runs in slow motion instead of becoming unstable.
 
-**External forces.** Drag, mutual attraction and the star's pull are applied as impulses $`\mathbf F\,\Delta t`$ before every step.
+**Drawing between steps.** Screens and steps do not line up. Every body is drawn between its last two states, by position and rotation, so motion is smooth at 60 or 144 Hz and in slow motion.
+
+**External forces.** Drag, mutual attraction and the star's pull are applied as impulses $`\mathbf F\,\Delta t`$ before every step. With the engine's own order of operations this is the leapfrog method, whose error in orbital energy swings within a narrow band instead of growing. Its velocities belong half a step before its positions, so orbits store them that way and correct them whenever they are read:
+
+```math
+\mathbf v_{n+1/2} = \mathbf v_{n-1/2} + \mathbf a(\mathbf r_n)\,\Delta t,
+\qquad
+\mathbf r_{n+1} = \mathbf r_n + \mathbf v_{n+1/2}\,\Delta t
+```
+
+**Safeguards.** A body that leaves the laboratory, or whose state stops being a number, is put back and a message says so. Throws and pushes are limited to 22 m/s, far below the speed at which the smallest sphere could pass through the floor in one step. The [tests of the extremes](tests/extremes.test.ts) run the engine at the limits of the controls.
 
 **Energy bookkeeping.** The solver updates speed before position, so $`\tfrac12 m v^2 + mgy`$ drifts slightly even in free fall. The energy account measures height half a substep $`\delta`$ earlier, which removes that drift from the heat reading:
 
@@ -197,17 +211,19 @@ flowchart LR
 ```text
 src/
   physics/      Laws, energy account, orbits, experiment set-ups. No React.
-  data/         Worlds, materials, celestial objects, experiments
+  data/         Pages, worlds, materials, celestial objects, experiments
   shaders/      GLSL for planets, stars and the black hole
   scenes/       One 3D composition per page, joining physics to rendering
   components/
     three/      Canvas wrapper, physics world, hand, camera, planets
     labs/       Frame shared by the three laboratories, energy chart
-    layout/     Header, navigation, footer, page transition
+    layout/     Header, navigation, settings, footer, page transition
     ui/         Buttons, sliders, typography, loading and error states
   pages/        One lazily loaded chunk per route
   hooks/  lib/  store/  styles/
-tests/          Physics, engine and content tests
+scripts/        Build steps: the engine as .wasm, one HTML file per page
+tests/          Physics, engine, component and laboratory tests
+e2e/            Browser tests on the production build
 ```
 
 ### Technical decisions
@@ -217,20 +233,24 @@ tests/          Physics, engine and content tests
 | Physics laws are kept apart from React and rendering | They can be tested alone, and the scenes stay thin |
 | Two independent computations of every orbit | If the simulation drifts, the predicted line moves, and you can see it |
 | Fixed step instead of a frame-based one | The same start gives the same result at 60 or 144 Hz |
-| Three quality levels, chosen from the device | Resolution, shadows, particles and ray steps change; no feature is removed |
-| Only pages that open with physics wait for the engine | It is the largest download |
+| Physics never depends on picture quality | A slower device shows a plainer picture of the same experiment |
+| Quality follows measured frame times | A device's name says little about its speed |
+| The engine ships as a `.wasm` file | It compiles while it downloads. As text inside JavaScript it was 30% larger |
+| One table, [`src/data/site.ts`](src/data/site.ts), describes the pages | The router, titles, link previews, sitemap and tests cannot disagree |
+| One HTML file per page, written at build time | Search engines and link previews read each page's own description, without a server |
+| The state of an experiment is in its address | It survives a refresh and can be shared |
 | Canvases start when near and stop off screen | Saves battery and graphics memory |
-
-The quality level drops by itself if frames run late. To lock a level, add `?quality=low`, `?quality=medium` or `?quality=high` to any address.
 
 ### Accessibility
 
-- Every laboratory works with mouse, touch and keyboard. Shortcuts are listed at the bottom of each page.
-- Controls are labelled, focus is visible, and status messages reach screen readers.
-- With reduced motion set in the operating system, decorative movement stops. Simulations still run, and can be paused.
+- Every laboratory works with mouse, touch and keyboard. Whatever can be dragged also has a button.
+- Results are announced to screen readers, and described in words below each laboratory.
+- Settings has switches for less motion and for single-key shortcuts. The system's own motion preference is respected.
 - Without WebGL 2, the site shows still pictures and explains why.
 
-## Getting started
+Method, results and gaps are in [ACCESSIBILITY_REPORT.md](ACCESSIBILITY_REPORT.md).
+
+## Installation
 
 You need [Node.js](https://nodejs.org) 22.22 or newer.
 
@@ -238,6 +258,11 @@ You need [Node.js](https://nodejs.org) 22.22 or newer.
 git clone https://github.com/mohameden19961/Award-Worthy-3D-.git
 cd Award-Worthy-3D-
 npm install
+```
+
+## Development
+
+```bash
 npm run dev
 ```
 
@@ -246,16 +271,35 @@ Then open the address it prints, normally <http://localhost:5173>.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Starts the development server |
-| `npm test` | Runs the test suite |
 | `npm run typecheck` | Checks the TypeScript types |
-| `npm run build` | Checks the types, then builds into `dist/` |
-| `npm run preview` | Serves that build on your machine |
+| `npm run lint` | Checks the code with Oxlint |
+| `npm test` | Runs the unit and component tests |
+| `npm run test:e2e` | Runs the browser tests on the last build |
 
 ### First experiments
 
 1. Open `/experiments/gravity?study=drop&world=moon` and watch three masses land together. Switch to Earth and drop them again.
 2. Open `/experiments/collision?setup=cradle`. Lift one ball, then two, and count how many leave the other side.
 3. Open `/experiments/orbits`. Raise the orbital speed slowly from 1 and find where the ellipse opens into an escape, near 1.41.
+
+## Production build
+
+```bash
+npm run build
+npm run preview
+```
+
+`build` checks the types and writes the site into `dist/`. `preview` serves it with the security headers of the real host.
+
+The result is a folder of static files. A host has to serve `404.html` for unknown addresses. The security headers are listed in [`vercel.json`](vercel.json) and should be copied to any other host.
+
+To run the site from a subfolder, or from a host that cannot be configured, build with relative paths and addresses after a `#`:
+
+```bash
+VITE_ROUTER=hash VITE_BASE=./ npm run build
+```
+
+If the site moves, change `SITE_URL` in [`src/data/site.ts`](src/data/site.ts). Link previews, canonical addresses and the sitemap follow.
 
 ## Testing
 
@@ -265,11 +309,46 @@ npm test
 
 | File | What it covers |
 | --- | --- |
-| [`tests/laws.test.ts`](tests/laws.test.ts) | The equations: inverse-square law, Newton's third law, terminal velocity, momentum, restitution, Kepler's laws |
-| [`tests/engine.test.ts`](tests/engine.test.ts) | The real engine against theory: free fall, rebound, sliding, Newton's cradle, a full orbit, the energy account, repeatability |
-| [`tests/content.test.ts`](tests/content.test.ts) | Links, images, the celestial data and form validation |
+| [`laws.test.ts`](tests/laws.test.ts) | The equations: inverse-square law, Newton's third law, terminal velocity, momentum, restitution, Kepler's laws |
+| [`engine.test.ts`](tests/engine.test.ts) | The real engine against theory: free fall, rebound, sliding, Newton's cradle, a full orbit, the energy account, repeatability |
+| [`extremes.test.ts`](tests/extremes.test.ts) | The real engine at the limits of every control |
+| [`guard.test.ts`](tests/guard.test.ts), [`rapier.test.ts`](tests/rapier.test.ts) | Recovery of lost bodies, and of an engine that fails to start |
+| [`quality.test.ts`](tests/quality.test.ts) | Quality levels, the frame-time governor, saved settings |
+| [`content.test.ts`](tests/content.test.ts), [`pages.test.ts`](tests/pages.test.ts) | Links, images, celestial data, page descriptions, sitemap, security policy |
+| [`components/`](tests/components) | Controls, settings, shortcuts, page changes, the contact form, and the three laboratories with their real state |
 
-## Assumptions and limits
+The browser tests need Chromium once, then a build:
+
+```bash
+npx playwright install chromium
+```
+
+```bash
+npm run build && npm run test:e2e
+```
+
+They open every page on a desktop and a phone profile, scan it for accessibility, use the laboratories, break things on purpose, and compare pictures of the pages that never change. Any error in the browser's console fails a test. The same checks run on GitHub after every push.
+
+## Performance configuration
+
+The site picks a quality level from the device, then follows the frame times it measures: down when frames run late, up when there is room to spare. A level that proved too slow is not tried again.
+
+| | Low | Medium | High | Ultra |
+| --- | ---: | ---: | ---: | ---: |
+| Pixel ratio, at most | 1.25 | 1.5 | 1.75 | 2 |
+| Shadow map | 512 | 1024 | 2048 | 2048 |
+| Bloom and vignette | no | yes | yes | yes |
+| Antialiasing samples | – | 2 | 4 | 8 |
+| Particles | 30% | 60% | 100% | 100% |
+| Black hole ray steps | 48 | 80 | 110 | 140 |
+
+- **Visitors** choose a level in Settings, which also shows the measured frame rate.
+- **For a test or a bug report,** add `?quality=low`, `medium`, `high` or `ultra` to any address.
+- **Developers** find the levels in [`src/lib/quality.ts`](src/lib/quality.ts) and the rules for changing them in [`src/lib/governor.ts`](src/lib/governor.ts).
+
+Measurements are in [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md).
+
+## Known limitations
 
 - **Scale.** Sizes and distances in the Universe and the orbit lab are chosen to be visible. The orbit lab's planets are invented.
 - **Fixed star.** The star does not move, and planets ignore each other until you turn on mutual attraction.
@@ -281,6 +360,17 @@ npm test
 - **Bounciness.** At $`e = 1`$, a single bounce can be off by up to about 2%, so a perfect ball does not bounce forever at the same height.
 - **Repeatability.** The same start gives the same result on the same device. Pointer input is never exactly the same twice.
 - **Contact form.** Sending is simulated. No message leaves the browser.
+- **Not tested on physical devices.** Safari, phones, tablets and real graphics chips are untested. See [BROWSER_COMPATIBILITY.md](BROWSER_COMPATIBILITY.md).
+
+## Project reports
+
+| Document | Content |
+| --- | --- |
+| [PHASE_2_AUDIT.md](PHASE_2_AUDIT.md) | The technical audit that Phase 2 started from |
+| [PHASE_2_CHANGELOG.md](PHASE_2_CHANGELOG.md) | What changed since, and why |
+| [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) | Measurements before and after |
+| [BROWSER_COMPATIBILITY.md](BROWSER_COMPATIBILITY.md) | What was tested where, and what was not |
+| [ACCESSIBILITY_REPORT.md](ACCESSIBILITY_REPORT.md) | Method, results and gaps |
 
 ## Credits
 

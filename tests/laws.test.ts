@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bounceHeights, collide1D } from '@/physics/collisions';
 import { addMutualGravity, dragForce, gravityAcceleration, radiusForMass, terminalVelocity } from '@/physics/forces';
-import { circularSpeed, escapeSpeed, orbitFromState, sampleOrbit, trueAnomaly } from '@/physics/kepler';
+import { circularSpeed, escapeSpeed, orbitFromState, samePath, sampleOrbit, trueAnomaly } from '@/physics/kepler';
 import { buildSystem, describeOrbit, launchState, STAR_MU, withSpeed } from '@/physics/orbitSystem';
 import { length, vec } from '@/physics/vec';
 
@@ -84,6 +84,28 @@ describe('orbits', () => {
     let nearest = Infinity;
     for (let i = 0; i < 720; i++) nearest = Math.min(nearest, Math.hypot(out[i * 3] - position.x, out[i * 3 + 1] - position.y, out[i * 3 + 2] - position.z));
     expect(nearest).toBeLessThan(0.06);
+  });
+  it('knows when a path has to be drawn again', () => {
+    const at = (angle: number, ratio: number) => {
+      const { position, velocity } = launchState(6, angle, 0.2, STAR_MU, ratio);
+      return orbitFromState(position, velocity, STAR_MU);
+    };
+    // The same circle seen from two places on it, although its periapsis points elsewhere.
+    expect(samePath(at(0.3, 1), at(0.3, 1))).toBe(true);
+    const flat = (angle: number) => {
+      const speed = circularSpeed(STAR_MU, 5);
+      return orbitFromState(vec(5 * Math.cos(angle), 0, 5 * Math.sin(angle)), vec(-speed * Math.sin(angle), 0, speed * Math.cos(angle)), STAR_MU);
+    };
+    expect(samePath(flat(0), flat(2))).toBe(true);
+    expect(samePath(at(0.3, 1.2), at(0.3, 1.201))).toBe(false);
+    expect(samePath(at(0.3, 1.2), at(0.4, 1.2))).toBe(false);
+    expect(samePath(at(0.3, 1.2), at(0.3, 1.5))).toBe(false);
+    // Reversed, tilted, and without gravity.
+    const p = vec(5);
+    expect(samePath(orbitFromState(p, vec(0, 0, 3), STAR_MU), orbitFromState(p, vec(0, 0, -3), STAR_MU))).toBe(false);
+    expect(samePath(orbitFromState(p, vec(0, 0, 3), STAR_MU), orbitFromState(p, vec(0, 0.1, 3), STAR_MU))).toBe(false);
+    expect(samePath(orbitFromState(p, vec(0, 0, 3), 0), orbitFromState(vec(5, 0, 1), vec(0, 0, 3), 0))).toBe(true);
+    expect(samePath(orbitFromState(p, vec(0, 0, 3), 0), orbitFromState(p, vec(0, 0, 3), STAR_MU))).toBe(false);
   });
   it('launches every planet onto a circle at ratio one', () => {
     for (const b of buildSystem(STAR_MU, 1)) expect(orbitFromState(b.position, b.velocity, STAR_MU).e).toBeLessThan(1e-9);

@@ -93,6 +93,11 @@ h1:focus {
   outline: none;
 }
 
+.no-script {
+  max-width: 34em;
+  padding: 40px;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

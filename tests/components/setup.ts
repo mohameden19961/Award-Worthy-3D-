@@ -23,7 +23,6 @@ window.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 window.scrollTo = vi.fn();
 Element.prototype.scrollIntoView = vi.fn();
-Element.prototype.animate = vi.fn(() => ({ cancel() {}, finished: Promise.resolve() })) as unknown as Element['animate'];
 Element.prototype.getAnimations = () => [];
 HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext'];
 Object.defineProperty(document, 'fonts', { configurable: true, value: { load: async () => [], ready: Promise.resolve(), addEventListener() {}, removeEventListener() {} } });
