@@ -30,7 +30,9 @@ Then open the address it prints, normally http://localhost:5173.
 
 ### Hosting
 
-The build is static. The site uses real paths such as `/experiments/gravity`, so the host must serve `index.html` for unknown paths. If yours cannot do that, or you want to serve it from a subfolder, build with hash addresses and relative files:
+**Vercel:** import the repository at https://vercel.com/new and press Deploy. `vercel.json` already holds the build settings and the rule that makes deep links work.
+
+**Anywhere else:** the build is static. The site uses real paths such as `/experiments/gravity`, so the host must serve `index.html` for unknown paths. If yours cannot do that, or you want to serve it from a subfolder, build with hash addresses and relative files:
 
 ```bash
 VITE_ROUTER=hash VITE_BASE=./ npm run build
