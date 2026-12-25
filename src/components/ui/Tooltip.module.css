@@ -1,0 +1,41 @@
+.root {
+  position: relative;
+  display: inline-flex;
+}
+.trigger {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--muted);
+  transition: color 0.2s;
+}
+.trigger:hover {
+  color: var(--text);
+}
+.bubble {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  z-index: 20;
+  width: max-content;
+  max-width: 240px;
+  padding: 10px 14px;
+  background: var(--text);
+  color: #20222c;
+  font-size: var(--t-small);
+  font-weight: 450;
+  line-height: 1.4;
+  white-space: normal;
+  pointer-events: none;
+}
+.start {
+  left: -14px;
+}
+.center {
+  left: 50%;
+  translate: -50% 0;
+}
+.end {
+  right: -14px;
+}

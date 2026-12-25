@@ -1,0 +1,85 @@
+.section {
+  position: relative;
+  height: 100svh;
+  min-height: 640px;
+  overflow: hidden;
+}
+.canvas {
+  position: absolute !important;
+  inset: 0;
+}
+.section::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 180px;
+  background: linear-gradient(var(--bg), rgba(8, 9, 13, 0));
+  pointer-events: none;
+}
+.copy {
+  position: absolute;
+  z-index: 2;
+  top: clamp(96px, 15vh, 160px);
+  left: var(--gutter);
+  right: var(--gutter);
+  pointer-events: none;
+}
+.title {
+  font-size: clamp(2.6rem, 7.4vw, 8.5rem);
+}
+.copy p {
+  max-width: 31rem;
+  margin-top: 24px;
+  font-size: var(--t-lead);
+  line-height: 1.42;
+  color: var(--text-soft);
+}
+.controls {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--header-h) + 24px);
+  right: var(--gutter);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 14px;
+}
+.controls fieldset {
+  padding: 4px;
+  background: rgba(8, 9, 13, 0.72);
+  border-radius: 999px;
+}
+.buttons {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 1023px) {
+  .copy {
+    top: 88px;
+  }
+  .copy p {
+    margin-top: 16px;
+    font-size: 1rem;
+  }
+  .controls {
+    top: auto;
+    bottom: 20px;
+    left: var(--gutter);
+    align-items: stretch;
+  }
+  .controls fieldset > div {
+    justify-content: space-between;
+    flex-wrap: nowrap;
+  }
+}
+@media (max-width: 767px) {
+  .controls fieldset label {
+    flex: 1;
+    padding: 0 6px;
+  }
+  .buttons button {
+    flex: 1;
+  }
+}

@@ -1,0 +1,60 @@
+.group {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: var(--t-small);
+  color: var(--text-soft);
+}
+.options {
+  display: flex;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.option {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: var(--t-small);
+  font-weight: 550;
+  color: var(--muted);
+  cursor: pointer;
+  text-align: center;
+  transition: color 0.25s;
+}
+.option:hover {
+  color: var(--text);
+}
+.option[data-active='true'] {
+  color: var(--bg);
+}
+.option input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.option:has(:focus-visible) {
+  outline: 2px solid var(--secondary);
+  outline-offset: 2px;
+}
+.pill {
+  position: absolute;
+  inset: 0;
+  background: var(--text);
+  border-radius: 999px;
+}
+.text {
+  position: relative;
+}
+@media (pointer: coarse) {
+  .option {
+    min-height: 44px;
+  }
+}

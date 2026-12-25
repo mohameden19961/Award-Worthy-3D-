@@ -1,0 +1,125 @@
+.slider {
+  --thumb: 22px;
+}
+.slider[data-disabled] {
+  opacity: 0.45;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-small);
+  line-height: 1.3;
+}
+.head label {
+  color: var(--text-soft);
+}
+.head output {
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.track {
+  position: relative;
+  height: 36px;
+}
+.track::before,
+.track::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 2px;
+  margin-top: -1px;
+  pointer-events: none;
+}
+.track::before {
+  right: 0;
+  background: var(--line-strong);
+}
+.track::after {
+  /* Ends at the thumb's centre, which travels (100% - one thumb). */
+  width: calc(var(--f) * (100% - var(--thumb)) + var(--thumb) / 2);
+  background: var(--lab-accent, var(--primary));
+}
+
+.track input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: none;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.track input:active {
+  cursor: grabbing;
+}
+.track input:disabled {
+  cursor: not-allowed;
+}
+.track input:focus-visible {
+  outline-offset: 0;
+  border-radius: 999px;
+}
+
+.track input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fff, #c5c7d6 48%, #7b7f94);
+  box-shadow: 0 0 0 4px var(--panel-bg, var(--surface));
+  transition: transform 0.35s var(--ease-spring);
+}
+.track input::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fff, #c5c7d6 48%, #7b7f94);
+  box-shadow: 0 0 0 4px var(--panel-bg, var(--surface));
+}
+.track input:active::-webkit-slider-thumb {
+  transform: scale(1.18);
+}
+
+.marks {
+  position: relative;
+  height: 20px;
+  margin: -4px calc(var(--thumb) / 2) 0;
+}
+.marks button {
+  position: absolute;
+  top: 0;
+  padding: 2px 4px;
+  transform: translateX(-50%);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: var(--muted);
+  transition: color 0.2s;
+}
+.marks button:hover:not(:disabled) {
+  color: var(--text);
+}
+
+@media (pointer: coarse) {
+  .slider {
+    --thumb: 28px;
+  }
+  .track {
+    height: 44px;
+  }
+  .marks {
+    height: 28px;
+  }
+  .marks button {
+    padding: 4px 6px 8px;
+  }
+}

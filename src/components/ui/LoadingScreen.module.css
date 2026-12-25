@@ -1,0 +1,41 @@
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-loader);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: var(--gutter);
+  background: var(--bg);
+  clip-path: inset(0);
+}
+.word {
+  height: 1em;
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 9.6vw, 10rem);
+  line-height: 1;
+  white-space: nowrap;
+}
+.word span {
+  display: inline-block;
+  font-variation-settings: 'wdth' 50, 'wght' 100;
+}
+.bar {
+  position: relative;
+  height: 1px;
+  margin: 28px 0 16px;
+  background: var(--line);
+}
+.bar span {
+  position: absolute;
+  top: -5px;
+  left: calc(var(--p, 0) * (100% - 11px));
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.note {
+  font-size: var(--t-small);
+  color: var(--muted);
+}

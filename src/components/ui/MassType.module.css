@@ -1,0 +1,33 @@
+.root {
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 112, 'wght' 620;
+  font-weight: normal;
+  line-height: 0.9;
+  letter-spacing: -0.012em;
+  text-wrap: nowrap;
+  position: relative;
+}
+
+.fit {
+  width: 100%;
+}
+
+.lines {
+  display: block;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.root[data-measured] .lines {
+  opacity: 1;
+}
+
+.line {
+  display: block;
+  width: max-content;
+  white-space: nowrap;
+}
+
+.line > span {
+  display: inline-block;
+}

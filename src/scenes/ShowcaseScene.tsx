@@ -1,0 +1,217 @@
+import { useFrame, useThree } from '@react-three/fiber';
+import {
+  BallCollider,
+  CoefficientCombineRule,
+  CuboidCollider,
+  RigidBody,
+  useBeforePhysicsStep,
+  type RapierRigidBody,
+} from '@react-three/rapier';
+import { useEffect, useImperativeHandle, useMemo, useRef, type Ref } from 'react';
+import { MathUtils, PerspectiveCamera } from 'three';
+import { Effects } from '@/components/three/Effects';
+import { Hand, useHand } from '@/components/three/Hand';
+import { PhysicsWorld } from '@/components/three/PhysicsWorld';
+import { Studio } from '@/components/three/Studio';
+import { SPECIMENS, type Specimen } from '@/data/materials';
+import { playImpact } from '@/lib/audio';
+import { clamp, mulberry32 } from '@/lib/math';
+import { useApp } from '@/store/app';
+import { useCursor } from '@/store/cursor';
+
+export interface ShowcaseHandle {
+  toss: () => void;
+  reset: () => void;
+}
+
+const FOV = 24;
+const DISTANCE = 18;
+const DEPTH = 1.7;
+
+function Material({ specimen, transmission }: { specimen: Specimen; transmission: boolean }) {
+  const { color, metalness, roughness, clearcoat = 0, glass } = specimen;
+  if (glass) {
+    return transmission ? (
+      <meshPhysicalMaterial color={color} metalness={0} roughness={roughness} transmission={1} thickness={1.4} ior={specimen.id === 'ice' ? 1.31 : 1.52} attenuationColor={color} attenuationDistance={3} clearcoat={1} specularIntensity={1} />
+    ) : (
+      <meshPhysicalMaterial color={color} metalness={0.1} roughness={roughness} transparent opacity={0.38} clearcoat={1} envMapIntensity={1.8} />
+    );
+  }
+  return <meshPhysicalMaterial color={color} metalness={metalness} roughness={roughness} clearcoat={clearcoat} clearcoatRoughness={0.12} />;
+}
+
+function Ball({ specimen, radius, start, bodyRef }: { specimen: Specimen; radius: number; start: [number, number, number]; bodyRef: (body: RapierRigidBody | null) => void }) {
+  const hand = useHand();
+  const body = useRef<RapierRigidBody>(null);
+  const setCursor = useCursor((s) => s.set);
+  const tier = useApp((s) => s.tier);
+  const segments = tier === 'low' ? 36 : 64;
+  const mass = specimen.density * (4 / 3) * Math.PI * radius ** 3;
+  const label = `${specimen.name}, ${specimen.density} g/cm³`;
+
+  return (
+    <RigidBody
+      ref={(instance) => {
+        body.current = instance;
+        bodyRef(instance);
+      }}
+      position={start}
+      ccd
+      linearDamping={0.04}
+      angularDamping={0.35}
+      onCollisionEnter={({ other }) => {
+        const v = body.current?.linvel();
+        const o = other.rigidBody?.linvel() ?? { x: 0, y: 0, z: 0 };
+        if (v) playImpact(Math.hypot(v.x - o.x, v.y - o.y, v.z - o.z) / 14, mass);
+      }}
+    >
+      <BallCollider args={[radius]} mass={mass} restitution={specimen.bounce} friction={specimen.grip} />
+      <mesh
+        castShadow
+        receiveShadow
+        onPointerDown={(e) => body.current && hand.grab(e, body.current, label)}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          if (!hand.holding()) setCursor('grab', label);
+        }}
+        onPointerOut={() => !hand.holding() && setCursor('look')}
+      >
+        <sphereGeometry args={[radius, segments, segments]} />
+        <Material specimen={specimen} transmission={tier === 'high'} />
+      </mesh>
+    </RigidBody>
+  );
+}
+
+/**
+ * Scrolling accelerates the page, and the container with it. In the container's own
+ * frame that is an inertial force, so the spheres slosh against the scroll.
+ */
+function ScrollInertia({ bodies }: { bodies: React.RefObject<Array<RapierRigidBody | null>> }) {
+  const state = useRef({ y: 0, v: 0, a: 0, unitsPerPixel: 0.01 });
+  const size = useThree((s) => s.size);
+  useFrame((_, delta) => {
+    const s = state.current;
+    s.unitsPerPixel = (2 * DISTANCE * Math.tan(MathUtils.degToRad(FOV / 2))) / size.height;
+    const dt = Math.max(delta, 1 / 240);
+    const y = window.scrollY;
+    const v = s.y ? ((y - s.y) / dt) * s.unitsPerPixel : 0;
+    s.a = clamp((v - s.v) / dt, -260, 260) * 0.16;
+    s.v = v;
+    s.y = y;
+  });
+  useBeforePhysicsStep((world) => {
+    const { a } = state.current;
+    if (Math.abs(a) < 2) return;
+    for (const body of bodies.current) {
+      if (body) body.applyImpulse({ x: 0, y: a * body.mass() * world.timestep, z: 0 }, true);
+    }
+  });
+  return null;
+}
+
+interface Props {
+  gravity: number;
+  ref?: Ref<ShowcaseHandle>;
+}
+
+export function ShowcaseScene({ gravity, ref }: Props) {
+  const camera = useThree((s) => s.camera);
+  const { width, height } = useThree((s) => s.size);
+  const aspect = width / height;
+  const halfH = DISTANCE * Math.tan(MathUtils.degToRad(FOV / 2));
+  const halfW = halfH * aspect;
+  const radius = clamp(halfW * 0.17, 0.52, 0.98);
+  const bodies = useRef<Array<RapierRigidBody | null>>([]);
+
+  useEffect(() => {
+    const c = camera as PerspectiveCamera;
+    c.position.set(0, 0, DISTANCE);
+    c.lookAt(0, 0, 0);
+  }, [camera]);
+
+  const starts = useMemo(() => {
+    const random = mulberry32(11);
+    const columns = Math.max(2, Math.floor((halfW * 2) / (radius * 2.5)));
+    return SPECIMENS.map((_, i): [number, number, number] => {
+      const col = i % columns;
+      const row = Math.floor(i / columns);
+      return [
+        (col - (Math.min(columns, SPECIMENS.length - row * columns) - 1) / 2) * radius * 2.4 + (random() - 0.5) * 0.3,
+        halfH * 0.35 + row * radius * 2.3 + random() * 0.6,
+        (random() - 0.5) * 0.6,
+      ];
+    });
+  }, [halfH, halfW, radius]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      toss: () => {
+        bodies.current.forEach((body, i) => {
+          if (!body) return;
+          const m = body.mass();
+          const side = ((i * 37) % 11) / 5.5 - 1;
+          body.applyImpulse({ x: side * 7 * m, y: (9 + ((i * 13) % 5)) * m, z: 0 }, true);
+          body.applyTorqueImpulse({ x: 0, y: 0, z: -side * m }, true);
+        });
+      },
+      reset: () => {
+        bodies.current.forEach((body, i) => {
+          if (!body) return;
+          const [x, y, z] = starts[i];
+          body.setTranslation({ x, y, z }, true);
+          body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+          body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+        });
+      },
+    }),
+    [starts],
+  );
+
+  const wall = 2;
+  const edge = { friction: 0.6, restitution: 0.6, frictionCombineRule: CoefficientCombineRule.Average };
+
+  return (
+    <>
+      <ambientLight intensity={0.25} color="#aab0ff" />
+      <directionalLight position={[-4, 9, 9]} intensity={2.6} color="#eef0ff" castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0005} shadow-normalBias={0.03}>
+        <orthographicCamera attach="shadow-camera" args={[-halfW - 2, halfW + 2, halfH + 2, -halfH - 2, 1, 30]} />
+      </directionalLight>
+      <pointLight position={[halfW, -halfH + 1, 5]} color="#8b7cff" intensity={40} distance={16} />
+      <Studio intensity={0.9} violet="#b3a8ff" />
+
+      {/* The back plate catches shadows, which is what tells you how high a sphere is. */}
+      <mesh position={[0, 0, -DEPTH]} receiveShadow>
+        <planeGeometry args={[halfW * 3, halfH * 3]} />
+        <meshStandardMaterial color="#1b1e2c" roughness={0.82} metalness={0.1} />
+      </mesh>
+
+      <PhysicsWorld gravity={[0, -gravity, 0]} hz={120}>
+        <Hand maxForce={radius ** 3 * 5200}>
+          <RigidBody key={`${halfW.toFixed(1)}-${halfH.toFixed(1)}`} type="fixed" colliders={false}>
+            <CuboidCollider args={[halfW * 2, wall, 4]} position={[0, -halfH - wall, 0]} {...edge} />
+            <CuboidCollider args={[halfW * 2, wall, 4]} position={[0, halfH + wall, 0]} {...edge} />
+            <CuboidCollider args={[wall, halfH * 2, 4]} position={[-halfW - wall, 0, 0]} {...edge} />
+            <CuboidCollider args={[wall, halfH * 2, 4]} position={[halfW + wall, 0, 0]} {...edge} />
+            <CuboidCollider args={[halfW * 2, halfH * 2, wall]} position={[0, 0, -DEPTH - wall]} friction={0.05} restitution={0.4} />
+            <CuboidCollider args={[halfW * 2, halfH * 2, wall]} position={[0, 0, DEPTH + wall]} friction={0} restitution={0.4} />
+          </RigidBody>
+          {SPECIMENS.map((specimen, i) => (
+            <Ball
+              key={`${specimen.id}-${radius.toFixed(2)}`}
+              specimen={specimen}
+              radius={radius}
+              start={starts[i]}
+              bodyRef={(body) => {
+                bodies.current[i] = body;
+              }}
+            />
+          ))}
+        </Hand>
+        <ScrollInertia bodies={bodies} />
+      </PhysicsWorld>
+      <Effects bloom={0.35} threshold={1.1} vignette={0.35} />
+    </>
+  );
+}

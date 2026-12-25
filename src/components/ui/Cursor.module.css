@@ -1,0 +1,65 @@
+.cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-cursor);
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.cursor[data-mode='hidden'] {
+  opacity: 0;
+}
+.ring,
+.dot {
+  position: absolute;
+  border-radius: 50%;
+}
+.ring {
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border: 1.5px solid var(--text);
+  opacity: 0.35;
+  transform: scale(0.5);
+  transition:
+    transform 0.4s var(--ease-spring),
+    border-color 0.2s,
+    opacity 0.2s;
+}
+.dot {
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  background: var(--text);
+  transition: transform 0.3s var(--ease-spring);
+}
+.cursor[data-mode='grab'] .ring,
+.cursor[data-mode='select'] .ring {
+  transform: none;
+  opacity: 1;
+}
+.cursor[data-mode='drag'] .ring {
+  transform: scale(0.72);
+  border-color: var(--secondary);
+  opacity: 1;
+}
+.cursor[data-mode='drag'] .dot {
+  transform: scale(2);
+}
+.cursor[data-mode='place'] .ring {
+  border-style: dashed;
+  transform: scale(0.85);
+  opacity: 1;
+}
+.label {
+  position: absolute;
+  top: 22px;
+  left: 22px;
+  padding: 4px 10px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: var(--t-small);
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}

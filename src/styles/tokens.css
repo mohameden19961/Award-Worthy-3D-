@@ -1,0 +1,65 @@
+/*
+ * GRAVITY LAB design tokens.
+ *
+ * One rule runs through every shape on the site:
+ *   round  = you can move it (buttons, thumbs, handles, bodies)
+ *   square = it holds still (panels, plates, tables)
+ */
+:root {
+  /* Colour */
+  --bg: #08090d;
+  --surface: #11131a;
+  --surface-2: #181b25;
+  --surface-3: #222634;
+  --primary: #8b7cff;
+  --primary-deep: #4a3fb0;
+  --secondary: #49d9ff;
+  --text: #f4f4f8;
+  --text-soft: #c6c8d6;
+  --muted: #9295a5;
+  /* Reserved for energy leaving a system as heat, and for errors. */
+  --heat: #ffb27a;
+  --danger: #ff8b94;
+  --line: rgba(146, 149, 165, 0.2);
+  --line-strong: rgba(146, 149, 165, 0.42);
+
+  /* Type */
+  --font-display: 'Anybody Variable', 'Arial Black', sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-math: 'STIX Two Text Variable', 'Cambria Math', Georgia, serif;
+
+  --t-small: 0.8125rem;
+  --t-body: 1rem;
+  --t-lead: clamp(1.125rem, 0.95rem + 0.6vw, 1.5rem);
+  --t-h4: clamp(1.25rem, 1.1rem + 0.5vw, 1.625rem);
+  --t-h3: clamp(1.75rem, 1.3rem + 1.6vw, 3rem);
+  --t-h2: clamp(2.25rem, 1.2rem + 4.2vw, 5.5rem);
+
+  /* Space: a doubling scale, like octaves. */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 16px;
+  --s-4: 32px;
+  --s-5: 64px;
+  --s-6: clamp(72px, 9vw, 144px);
+  --s-7: clamp(112px, 15vw, 240px);
+  --gutter: clamp(20px, 4vw, 64px);
+  --header-h: 76px;
+
+  /* Motion: things fall in (accelerate) and settle out (decelerate). */
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-fall: cubic-bezier(0.5, 0, 0.9, 0.4);
+  --ease-spring: cubic-bezier(0.34, 1.5, 0.5, 1);
+
+  --z-header: 50;
+  --z-menu: 60;
+  --z-curtain: 80;
+  --z-cursor: 90;
+  --z-loader: 100;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --header-h: 64px;
+  }
+}

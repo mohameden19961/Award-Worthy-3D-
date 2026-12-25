@@ -1,0 +1,23 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 24px;
+  min-height: 100svh;
+  padding: 160px var(--gutter) var(--s-6);
+}
+.page h1 {
+  font-size: var(--t-h2);
+}
+.page p {
+  max-width: 34em;
+}
+.retry {
+  align-self: flex-start;
+  height: 52px;
+  padding: 0 28px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--bg);
+  font-weight: 600;
+}
