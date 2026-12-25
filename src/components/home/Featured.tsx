@@ -4,6 +4,7 @@ import { MassType, ramp, well, type MassProfile } from '@/components/ui/MassType
 import { Reveal } from '@/components/ui/Reveal';
 import { EXPERIMENTS } from '@/data/experiments';
 import { CollisionPreviewScene, GravityPreviewScene, OrbitsPreviewScene } from '@/scenes/FeaturedScenes';
+import { asset } from '@/lib/asset';
 import styles from './Featured.module.css';
 
 const { gravity, collision, orbits } = EXPERIMENTS;
@@ -25,7 +26,7 @@ export function Featured() {
           className={styles.fill}
           camera={{ fov: 42, position: [0, 5.6, 12.5] }}
           label="A glowing grid sags under a heavy metal sphere that follows your pointer. Smaller marbles circle in the dent."
-          poster="/renders/lattice.webp"
+          poster={asset('renders/lattice.webp')}
         >
           <GravityPreviewScene />
         </CanvasScene>
@@ -46,7 +47,7 @@ export function Featured() {
           camera={{ fov: 34, position: [-3.1, 1.5, 10.4] }}
           cursor
           label="A Newton’s cradle of five steel balls. Pull one back and let it go."
-          poster="/renders/cradle.webp"
+          poster={asset('renders/cradle-portrait.webp')}
         >
           <CollisionPreviewScene />
         </CanvasScene>
@@ -68,7 +69,7 @@ export function Featured() {
           className={styles.fill}
           camera={{ fov: 40, position: [0, 8.5, 13.5] }}
           label="Four planets travel ellipses around a bright star. A shaded sector behind two of them always covers the same area."
-          poster="/renders/orbits.webp"
+          poster={asset('renders/orbits.webp')}
         >
           <OrbitsPreviewScene />
         </CanvasScene>

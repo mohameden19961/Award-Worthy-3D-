@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { MassType, ramp } from '@/components/ui/MassType';
 import { Segmented } from '@/components/ui/Segmented';
 import { ShowcaseScene, type ShowcaseHandle } from '@/scenes/ShowcaseScene';
+import { asset } from '@/lib/asset';
 import styles from './Showcase.module.css';
 
 const WORLDS = [
@@ -31,7 +32,7 @@ export function Showcase() {
         cursor
         label="Nine spheres of equal size and different materials rest at the bottom of the window. Drag them to throw them, or use the buttons to toss and reset them."
         camera={{ fov: 24, position: [0, 0, 18], near: 1, far: 60 }}
-        poster="/renders/specimens.webp"
+        poster={asset('renders/specimens.webp')}
       >
         <ShowcaseScene gravity={g} section={section} ref={scene} />
       </CanvasScene>

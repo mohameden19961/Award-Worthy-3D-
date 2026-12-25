@@ -11,6 +11,7 @@ import { useIsCompact, useReducedMotion } from '@/hooks/useMediaQuery';
 import { duration } from '@/lib/format';
 import { clamp } from '@/lib/math';
 import { UniverseScene, type UniverseHandle } from '@/scenes/UniverseScene';
+import { asset } from '@/lib/asset';
 import styles from './Universe.module.css';
 
 const isObject = (v: string | null): v is ObjectId => UNIVERSE.some((o) => o.id === v);
@@ -136,7 +137,7 @@ export default function Universe() {
             shadows={false}
             camera={{ fov: 40, position: [-6, 9, 62], near: 0.08, far: 900 }}
             label={object ? `${object.name}, a ${object.kind.toLowerCase()}, seen up close.` : 'Nine celestial objects on one path, from the Moon to the Andromeda galaxy.'}
-            poster="/renders/universe.webp"
+            poster={asset('renders/universe.webp')}
           >
             <UniverseScene ref={scene} selected={selected} panel={compact ? 'below' : 'side'} onSelect={setSelected} />
           </CanvasScene>

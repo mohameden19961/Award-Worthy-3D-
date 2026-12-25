@@ -15,6 +15,7 @@ import { terminalVelocity } from '@/physics/forces';
 import { GravityLabScene, type GravityLabHandle } from '@/scenes/GravityLabScene';
 import { useApp } from '@/store/app';
 import { useGravityTelemetry } from '@/store/telemetry';
+import { asset } from '@/lib/asset';
 import styles from './Gravity.module.css';
 
 const profile = well(0.5, 0.2, 1.1);
@@ -213,7 +214,7 @@ export default function Gravity() {
           keepAlive
           camera={{ fov: 40, position: [0, 5.4, 14], near: 0.1, far: 160 }}
           label={`Gravity laboratory set to ${environment.name}, holding ${bodies.length} metal spheres. Use the controls or keyboard to add, push and weigh them.`}
-          poster="/renders/lattice.webp"
+          poster={asset('renders/lattice.webp')}
           onPointerMissed={() => setSelected(null)}
         >
           <GravityLabScene

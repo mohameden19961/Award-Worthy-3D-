@@ -16,6 +16,7 @@ import { buildSetup, createPiece, MASS_RANGE, SIZE_RANGE, type PieceSpec, type S
 import { CollisionLabScene, type CollisionLabHandle } from '@/scenes/CollisionLabScene';
 import { useApp } from '@/store/app';
 import { useCollisionTelemetry } from '@/store/telemetry';
+import { asset } from '@/lib/asset';
 import styles from './Collision.module.css';
 
 const profile = ramp(1, 0.1);
@@ -169,7 +170,7 @@ export default function Collision() {
           keepAlive
           camera={{ fov: 38, position: [-2.4, 3.6, 11.2], near: 0.1, far: 80 }}
           label={cradle ? 'Newton’s cradle: five steel balls on strings in front of a measuring screen.' : `Collision laboratory with ${pieces.length} objects in front of a measuring screen.`}
-          poster="/renders/cradle.webp"
+          poster={asset('renders/break.webp')}
         >
           <CollisionLabScene
             ref={scene}

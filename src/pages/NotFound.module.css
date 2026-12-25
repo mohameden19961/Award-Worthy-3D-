@@ -1,0 +1,51 @@
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 100svh;
+  padding: calc(var(--header-h) + 16px) var(--gutter) clamp(28px, 5vh, 64px);
+  overflow: hidden;
+}
+.code {
+  margin-block: auto;
+  font-size: min(37vw, 58vh);
+  line-height: 0.8;
+}
+.code [data-glyph] {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  will-change: transform;
+}
+.stage[data-loose='true']:active {
+  cursor: grabbing;
+}
+.copy {
+  position: relative;
+  max-width: 640px;
+  pointer-events: none;
+}
+.copy a,
+.copy button {
+  pointer-events: auto;
+}
+.copy h1 {
+  font-size: var(--t-h3);
+  font-weight: 550;
+  letter-spacing: -0.015em;
+}
+.copy p {
+  margin: 16px 0 28px;
+  font-size: 1.125rem;
+  color: var(--text-soft);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+}
+.actions > :not(:first-child) {
+  padding-block: 10px;
+}

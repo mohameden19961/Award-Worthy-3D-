@@ -6,6 +6,7 @@ import { ButtonLink } from '@/components/ui/Button';
 import { MassType, well } from '@/components/ui/MassType';
 import { HeroScene } from '@/scenes/HeroScene';
 import { useApp } from '@/store/app';
+import { asset } from '@/lib/asset';
 import styles from './Hero.module.css';
 
 /** The headline's resting mass gathers under the sphere. */
@@ -19,7 +20,7 @@ export function Hero() {
         className={styles.canvas}
         label="A large sphere of liquid metal floats among smaller metallic bodies that orbit it. Its surface bulges toward your pointer."
         camera={{ position: [0, 0.5, 11.4], fov: 38, near: 0.1, far: 80 }}
-        poster="/renders/sphere.webp"
+        poster={asset('renders/sphere.webp')}
         keepAlive
       >
         <HeroScene />

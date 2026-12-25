@@ -15,6 +15,7 @@ import { buildSystem, createProbe, describeOrbit, ESCAPE_RATIO, launchState, PLA
 import type { Vec3 } from '@/physics/vec';
 import { OrbitsLabScene, type OrbitsLabHandle, type OrbitView } from '@/scenes/OrbitsLabScene';
 import { useOrbitTelemetry } from '@/store/telemetry';
+import { asset } from '@/lib/asset';
 import styles from './Orbits.module.css';
 
 const profile = well(0.12, 0.2, 1);
@@ -200,7 +201,7 @@ export default function Orbits() {
           shadows={false}
           camera={{ fov: 42, position: [-5, 13, 23], near: 0.05, far: 420 }}
           label={`Orbital laboratory: a star with ${bodies.length} bodies in orbit. ${current.name} is selected.`}
-          poster="/renders/orbits.webp"
+          poster={asset('renders/orbits.webp')}
         >
           <OrbitsLabScene
             ref={scene}

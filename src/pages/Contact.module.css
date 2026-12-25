@@ -1,0 +1,225 @@
+.page {
+  position: relative;
+  min-height: 100svh;
+}
+/* The cord hangs from the very top of the page, behind the header. */
+.scene {
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: 46%;
+  height: max(100svh, 700px);
+}
+.canvas {
+  height: 100%;
+}
+.inner {
+  position: relative;
+  pointer-events: none;
+}
+.column {
+  width: min(660px, 52%);
+  padding: calc(var(--header-h) + clamp(20px, 5vh, 56px)) 0 var(--s-6);
+  pointer-events: auto;
+}
+.title {
+  font-size: clamp(3.25rem, 7.6vw, 8.5rem);
+}
+.notice {
+  max-width: 56ch;
+  margin-top: 28px;
+  color: var(--text-soft);
+}
+.notice strong {
+  font-weight: 600;
+  color: var(--text);
+}
+.form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px 24px;
+  margin-top: 36px;
+}
+.wide {
+  grid-column: 1 / -1;
+}
+
+/* Fields are ledges: text rests on a line that thickens under it. */
+.field label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9375rem;
+  color: var(--text-soft);
+}
+.field input,
+.field textarea {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 0;
+  font-size: 1.125rem;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+  border-radius: 0;
+  outline: none;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+.field textarea {
+  min-height: 132px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.field input:hover,
+.field textarea:hover {
+  border-color: var(--muted);
+}
+.field input:focus,
+.field textarea:focus {
+  border-color: var(--secondary);
+  box-shadow: 0 1px 0 0 var(--secondary);
+}
+.field[data-invalid='true'] input,
+.field[data-invalid='true'] textarea {
+  border-color: var(--danger);
+}
+.field[data-invalid='true'] input:focus,
+.field[data-invalid='true'] textarea:focus {
+  box-shadow: 0 1px 0 0 var(--danger);
+}
+.field input:-webkit-autofill {
+  -webkit-text-fill-color: var(--text);
+  box-shadow: 0 0 0 100px var(--bg) inset;
+}
+.error {
+  margin-top: 8px;
+  font-size: 0.9375rem;
+  color: var(--danger);
+}
+.counter {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.counter[data-near='true'] {
+  color: var(--heat);
+}
+.failed {
+  padding: 18px 22px;
+  color: var(--text-soft);
+  background: rgb(255 139 148 / 0.1);
+}
+.failed p:first-child {
+  font-weight: 600;
+  color: var(--danger);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 32px;
+}
+.toggle {
+  flex: 0 1 300px;
+}
+.busy {
+  cursor: progress;
+}
+.busy > span:first-child {
+  animation: rock 0.7s ease-in-out infinite alternate;
+}
+@keyframes rock {
+  from {
+    transform: translateX(-3px);
+  }
+  to {
+    transform: translateX(3px);
+  }
+}
+
+.done {
+  margin-top: 36px;
+}
+.done h2 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: var(--t-h3);
+  font-weight: 550;
+}
+.done h2 {
+  scroll-margin-top: 40vh;
+}
+.done h2:focus {
+  outline: none;
+}
+.done h2 svg {
+  flex: none;
+  color: var(--secondary);
+}
+.done > p {
+  margin-top: 16px;
+  max-width: 52ch;
+  font-size: 1.125rem;
+  color: var(--text-soft);
+}
+.done strong {
+  font-weight: 600;
+  color: var(--text);
+}
+.done dl {
+  margin: 32px 0;
+  border-top: 1px solid var(--line-strong);
+}
+.done dl > div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.done dt {
+  color: var(--muted);
+}
+.done dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.body {
+  max-height: 240px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 1023px) {
+  .scene {
+    width: 100%;
+    height: 440px;
+  }
+  .canvas {
+    translate: 24% 0;
+  }
+  .column {
+    width: 100%;
+    padding-top: calc(var(--header-h) + 24px);
+  }
+  .title {
+    margin-bottom: 210px;
+    font-size: clamp(3.25rem, 13.5vw, 7rem);
+    pointer-events: none;
+  }
+}
+@media (max-width: 767px) {
+  .form {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .wide {
+    grid-column: 1;
+  }
+  .toggle {
+    flex: 1 1 100%;
+  }
+  .done dl > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}

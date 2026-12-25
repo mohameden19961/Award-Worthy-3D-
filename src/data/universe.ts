@@ -1,3 +1,4 @@
+import { asset } from '@/lib/asset';
 import type { PlanetLook } from '@/components/three/Planet';
 
 const G = 6.6743e-11;
@@ -67,7 +68,7 @@ export const UNIVERSE: CelestialObject[] = [
     position: [-23.5, 4, -6],
     size: 1.25,
     stand: 5,
-    look: { kind: 'terra', colors: ['#0f4a96', '#3f6440', '#a08a62'], air: '#5aa8ff', map: `${import.meta.env.BASE_URL}textures/earth.webp`, seed: 1.4, tilt: 0.41, spin: 0.04 },
+    look: { kind: 'terra', colors: ['#0f4a96', '#3f6440', '#a08a62'], air: '#5aa8ff', map: asset('textures/earth.webp'), seed: 1.4, tilt: 0.41, spin: 0.04 },
   },
   {
     id: 'saturn',
