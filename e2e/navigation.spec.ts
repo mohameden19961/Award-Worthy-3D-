@@ -24,9 +24,13 @@ test('Back and Forward return to the pages before and after', async ({ page }) =
 
 test('the last click wins when someone changes their mind on the way', async ({ page }) => {
   await open(page, '/about', { scene: false });
-  const header = page.getByRole('navigation', { name: 'Primary' });
-  await header.getByRole('link', { name: 'Universe' }).click();
-  await header.getByRole('link', { name: 'Experiments' }).click({ force: true });
+  // Both clicks happen inside the page. Sent from outside, the second could arrive after the change.
+  await page.evaluate(async () => {
+    const link = (name: string) => [...document.querySelectorAll<HTMLElement>('header nav a')].find((a) => a.textContent?.startsWith(name))!;
+    link('Universe').click();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    link('Experiments').click();
+  });
   await expect(page).toHaveTitle(/^Experiments/);
 });
 

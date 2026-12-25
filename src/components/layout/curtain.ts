@@ -1,5 +1,9 @@
 import { gsap } from 'gsap';
 
+// GSAP stretches time when frames take over half a second. The curtain would then keep a slow
+// device covered for many seconds, so it skips ahead instead.
+gsap.ticker.lagSmoothing(0);
+
 type Shape = SVGPathElement | null;
 
 /** Draws the sheet with its lower edge at `y`, sagging by `sag`, in per cent of the window. */

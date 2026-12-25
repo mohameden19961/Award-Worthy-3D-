@@ -80,11 +80,12 @@ Automated tools had found one rule to fix. Checking by hand and by measurement f
 
 The new tests found defects that reading had not:
 
-- **A failed engine download was repeated without end.** With the physics file unreachable, a lab asked for it thousands of times in twelve seconds and never showed an error. A failure is now remembered: one request, a message, and a button to try again.
+- **A failed engine download was repeated without end.** With the physics file unreachable, a lab asked for it thousands of times in twelve seconds and never showed an error. A failure is now remembered: one request, a message, and a button to try again. This was a regression of Stage 3, where the engine became a file of its own. Phase 1 showed an error page.
 - **An address could crash a lab.** `?world=__proto__` passed the check for known worlds.
 - **Buttons that change their name lost the keyboard focus**, because React rebuilt them. "Launch a probe" and "Cancel launch" are now one button.
 - **The falling curtain swallowed clicks** on links it had not reached yet, so part of `A1` was still open for people using a mouse.
 - **The universe page had no title in its outline** while an object was open.
+- **Very slow devices waited behind the curtain.** GSAP counts frames instead of time once a frame takes over half a second. Drawing about one frame every two seconds, the Phase 1 build had not changed page after 40 seconds. It now takes under 5. GitHub's test machine, which has no graphics chip, showed this.
 
 **Security (`S1`, `S2`).**
 

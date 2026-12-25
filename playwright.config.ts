@@ -13,8 +13,9 @@ export default defineConfig({
   forbidOnly: ci,
   retries: ci ? 1 : 0,
   workers: ci ? 2 : 3,
-  timeout: 60_000,
-  expect: { timeout: 10_000, toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: 'disabled' } },
+  timeout: 90_000,
+  // Machines smooth the edges of letters differently, so pictures may differ that much and no more.
+  expect: { timeout: ci ? 20_000 : 10_000, toHaveScreenshot: { threshold: 0.3, maxDiffPixelRatio: 0.03, animations: 'disabled' } },
   snapshotPathTemplate: '{testDir}/pictures/{arg}-{projectName}{ext}',
   reporter: ci ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
