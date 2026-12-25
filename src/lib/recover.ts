@@ -35,9 +35,39 @@ const session = () => {
   }
 };
 
-/** Reloads if the error is a stale file and the browser is online. Returns whether it did. */
+/** Long enough for a slow line, short enough that nobody thinks the button is broken. */
+const PATIENCE = 15_000;
+
+/** Every file of the site that this page has asked for so far. */
+const siteFiles = () => {
+  const linked = [...document.querySelectorAll<HTMLLinkElement>('link[href]')].map((link) => link.href);
+  const fetched = performance.getEntriesByType('resource').map((entry) => entry.name);
+  return new Set([...linked, ...fetched].filter((url) => url.startsWith(`${window.location.origin}/`) && url.includes('/assets/')));
+};
+
+/**
+ * The server tells browsers to keep these files for a year, and it says the same when it answers
+ * "not found". A file that was missing once would stay missing here, reload after reload. So each
+ * one is checked, and those that failed are asked for again past the browser's cache.
+ */
+export async function refreshFiles(files: Iterable<string>, get: typeof fetch = fetch) {
+  const refresh = async (url: string) => {
+    const kept = await get(url, { cache: 'force-cache' });
+    const file = kept.ok ? kept : await get(url, { cache: 'reload' });
+    await file.arrayBuffer(); // The cache only keeps an answer that was read to the end.
+  };
+  await Promise.allSettled([...files].map(refresh));
+}
+
+/** Replaces what is broken in the browser's cache, then reloads. */
+export async function reloadFresh() {
+  await Promise.race([refreshFiles(siteFiles()), new Promise((resolve) => setTimeout(resolve, PATIENCE))]);
+  window.location.reload();
+}
+
+/** Reloads if the error is a stale file and the browser is online. Returns whether it will. */
 export function reloadIfStale(error: unknown): boolean {
   if (!isMissingFile(error) || !navigator.onLine || !mayReload(session(), Date.now())) return false;
-  window.location.reload();
+  void reloadFresh();
   return true;
 }

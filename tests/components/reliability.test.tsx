@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { useAddress } from '@/hooks/useAddress';
 import { useNotice } from '@/hooks/useNotice';
-import { isMissingFile, mayReload } from '@/lib/recover';
+import { isMissingFile, mayReload, refreshFiles } from '@/lib/recover';
 import './setup';
 
 afterEach(() => {
@@ -125,5 +125,18 @@ describe('notices', () => {
     expect(screen.queryByText('Returned')).not.toBeNull();
     act(() => void vi.advanceTimersByTime(7100));
     expect(screen.queryByText('Returned')).toBeNull();
+  });
+});
+
+describe('files that are broken in the browser’s cache', () => {
+  it('are asked for again past the cache, and only those', async () => {
+    const asked: string[] = [];
+    const get = vi.fn(async (url: string, { cache }: RequestInit) => {
+      asked.push(`${url} ${cache}`);
+      if (url === 'offline') throw new TypeError('Failed to fetch');
+      return new Response('x', { status: url === 'broken' && cache !== 'reload' ? 404 : 200 });
+    });
+    await refreshFiles(['good', 'broken', 'offline'], get as unknown as typeof fetch);
+    expect(asked.sort()).toEqual(['broken force-cache', 'broken reload', 'good force-cache', 'offline force-cache']);
   });
 });

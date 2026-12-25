@@ -327,7 +327,7 @@ npx playwright install chromium
 npm run build && npm run test:e2e
 ```
 
-They open every page on a desktop and a phone profile, scan it for accessibility, use the laboratories, break things on purpose, and compare pictures of the pages that never change. Any error in the browser's console fails a test. The same checks run on GitHub after every push.
+They open every page on a desktop and a phone profile, scan it for accessibility, use the laboratories, break things on purpose, including files that go missing during a release, and compare pictures of the pages that never change. Any error in the browser's console fails a test. The same checks run on GitHub after every push.
 
 ## Performance configuration
 

@@ -1,8 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { SceneCursor } from '@/components/ui/Cursor';
-import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
+import { ErrorBoundary, ReloadButton } from '@/components/ui/ErrorBoundary';
 import { useInView } from '@/hooks/useInView';
 import { usePageVisible } from '@/hooks/usePageVisible';
+import { isMissingFile } from '@/lib/recover';
 import { retryRapier } from '@/physics/rapier';
 import { useApp } from '@/store/app';
 import styles from './CanvasScene.module.css';
@@ -89,22 +90,27 @@ export function CanvasScene({
   return (
     <div ref={host} className={`${styles.host} ${className}`} data-painted={painted} data-cursor={cursor || undefined}>
       <ErrorBoundary
-        fallback={(_, retry) => (
+        fallback={(error, retry) => (
           <Notice
             poster={poster}
             title="The simulation stopped"
             body="Something in the 3D scene failed. The rest of the page still works."
             action={
-              <button
-                type="button"
-                onClick={() => {
-                  // Most scenes need the engine, so give it another chance too.
-                  retryRapier().catch(() => undefined);
-                  retry();
-                }}
-              >
-                Try again
-              </button>
+              // A scene that never arrived cannot start over. Its files have to be fetched again.
+              isMissingFile(error) ? (
+                <ReloadButton />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    // Most scenes need the engine, so give it another chance too.
+                    retryRapier().catch(() => undefined);
+                    retry();
+                  }}
+                >
+                  Try again
+                </button>
+              )
             }
           />
         )}

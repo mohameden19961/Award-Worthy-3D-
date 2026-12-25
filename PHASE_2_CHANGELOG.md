@@ -116,3 +116,13 @@ These headers protect visitors in their browsers. There is no server code, so th
 - **Two builds are checked:** the normal one, and one for static hosts without rewrites (`VITE_ROUTER=hash VITE_BASE=./`).
 - **Before `main` moved,** the same commit passed types, lint, unit tests, build and browser tests on GitHub, and Vercel built its preview.
 - **The live site was then checked:** all 8 pages answer 200 with their own title and canonical address, an unknown address answers 404, and `robots.txt`, `sitemap.xml`, the security headers and the `.wasm` type are right. In Chromium, every 3D scene appeared, a sphere could be added, navigation and the back button worked, and the console stayed free of errors.
+
+## After the release
+
+**A visitor saw "This page didn't load", and reloading did not help.**
+
+- **Cause.** Files under `/assets/` are kept by browsers for a year. The server sends the same rule with a "not found". A file that was missing once, most likely while a release was going out, stayed missing in that browser, and a normal reload never asked for it again. The report could not be traced for certain, but the same screen was reproduced this way.
+- **Fix.** When a file is missing, the site checks each of its files, asks again for the broken ones past the browser's cache, and reloads once. The "Reload the page" button does the same. See `src/lib/recover.ts`.
+- **The same for the first files.** If the main script or style sheet was missing, the page stayed empty or unstyled, without a word. `public/recover.js` covers that. It has no yearly rule, so it cannot get stuck itself.
+- **Tests.** `e2e/stale.spec.ts` breaks a page, a part of a page, the main script, the main style sheet, a scene and the physics engine, with the headers of the live site and a working browser cache. The earlier tests could not see this, because Playwright switches the cache off when it breaks requests. Firefox and WebKit recovered in all six cases too.
+- **Also corrected.** The first check of the live site had only used low quality. All 8 pages were opened again as a visitor gets them, without errors.

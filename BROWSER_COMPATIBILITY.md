@@ -60,6 +60,7 @@ Tested in Chromium with 3D switched off. Every scene becomes a still picture wit
 | --- | --- | --- |
 | The scene turned black while the instrument panel was open on a narrow screen | Chromium, also in Phase 1 | The panel is 97 % opaque there. An opaque box over most of a live canvas made Chromium stop showing it |
 | Controls of the labs and the universe could not be reached | Phones held sideways, also in Phase 1 | A layout that fits short screens. The canvas takes every swipe, so nothing may lie below the fold |
+| A file that was missing once stayed missing, reload after reload | Any browser, also in Phase 1 | The site asks for it again past the cache. Tested in Chromium, Firefox and WebKit |
 | A link showed through the open instrument panel | Narrow screens, also in Phase 1 | It gives way while the panel is open |
 
 ## What the site asks of a browser
