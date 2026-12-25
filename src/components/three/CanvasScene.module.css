@@ -1,3 +1,7 @@
+/* Fill the parent unless the caller sets a height. No specificity, so any class wins. */
+:where(.host) {
+  height: 100%;
+}
 .host {
   position: relative;
   overflow: hidden;

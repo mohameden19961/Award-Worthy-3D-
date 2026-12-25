@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { AdditiveBlending, BackSide, Color, DoubleSide, ShaderMaterial, Vector3, Vector4, type Group, type Mesh } from 'three';
+import { AdditiveBlending, BackSide, Color, DoubleSide, RepeatWrapping, ShaderMaterial, TextureLoader, Vector3, Vector4, type Group, type Mesh } from 'three';
 import {
   airFragment,
   airVertex,
@@ -23,6 +23,8 @@ export interface PlanetLook {
   colors: [string, string, string];
   air?: string;
   seed?: number;
+  /** Equirectangular map for real geography: land, aridity and ice in red, green and blue. */
+  map?: string;
   /** Ring radii in planet radii. */
   ring?: { inner: number; outer: number; opacity: number; colors: [string, string] };
   /** Axial tilt in radians. */
@@ -51,6 +53,15 @@ export function Planet({ look, radius, sun = ORIGIN, sunColor = '#fff3e2', sunIn
   const tier = useApp((s) => s.tier);
   const spin = useRef<Mesh>(null);
 
+  const map = useMemo(() => {
+    if (!look.map) return null;
+    const texture = new TextureLoader().load(look.map);
+    texture.wrapS = RepeatWrapping;
+    texture.anisotropy = 4;
+    return texture;
+  }, [look.map]);
+  useEffect(() => () => map?.dispose(), [map]);
+
   const { surface, air, ring } = useMemo(() => {
     const shared = { uSun: { value: sun } };
     const ringVec = look.ring ? new Vector4(look.ring.inner, look.ring.outer, look.ring.opacity, 0) : new Vector4();
@@ -58,7 +69,7 @@ export function Planet({ look, radius, sun = ORIGIN, sunColor = '#fff3e2', sunIn
       surface: new ShaderMaterial({
         vertexShader: planetVertex,
         fragmentShader: planetFragment,
-        defines: { KIND: PLANET_KINDS.indexOf(look.kind), OCTAVES: Math.min(octaves, tier === 'low' ? 3 : tier === 'medium' ? 5 : 6) },
+        defines: { KIND: PLANET_KINDS.indexOf(look.kind), OCTAVES: Math.min(octaves, tier === 'low' ? 3 : tier === 'medium' ? 5 : 6), ...(look.map ? { HAS_MAP: 1 } : {}) },
         uniforms: {
           ...shared,
           uSunColor: { value: new Color(sunColor).multiplyScalar(sunIntensity) },
@@ -70,6 +81,7 @@ export function Planet({ look, radius, sun = ORIGIN, sunColor = '#fff3e2', sunIn
           uSeed: { value: look.seed ?? 0 },
           uAmbient: { value: ambient },
           uRing: { value: ringVec },
+          uMap: { value: map },
         },
       }),
       air: look.air
@@ -94,7 +106,7 @@ export function Planet({ look, radius, sun = ORIGIN, sunColor = '#fff3e2', sunIn
           })
         : null,
     };
-  }, [look, sun, sunColor, sunIntensity, ambient, octaves, tier]);
+  }, [look, map, sun, sunColor, sunIntensity, ambient, octaves, tier]);
 
   useEffect(
     () => () => {

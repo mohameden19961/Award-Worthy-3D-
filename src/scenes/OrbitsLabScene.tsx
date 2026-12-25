@@ -1,4 +1,4 @@
-import { Html, type CameraControls } from '@react-three/drei';
+import type { CameraControls } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { BallCollider, RigidBody, useAfterPhysicsStep, useBeforePhysicsStep, type RapierRigidBody } from '@react-three/rapier';
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref, type RefObject } from 'react';
@@ -8,6 +8,7 @@ import { Effects } from '@/components/three/Effects';
 import { PhysicsWorld } from '@/components/three/PhysicsWorld';
 import { Planet, Sun } from '@/components/three/Planet';
 import { Stars } from '@/components/three/Stars';
+import { Tag } from '@/components/three/Tag';
 import { useIsCompact, useReducedMotion } from '@/hooks/useMediaQuery';
 import { circularSpeed, orbitFromState, sampleOrbit } from '@/physics/kepler';
 import { describeOrbit, EDGE, launchState, PLANETS, STAR_RADIUS, withSpeed, type OrbitBody } from '@/physics/orbitSystem';
@@ -206,11 +207,11 @@ function OrbitingBody({ spec, selected, registry, mu, aiming, label, onSelect }:
             <sphereGeometry args={[Math.max(spec.radius * 1.5, 0.75), 12, 8]} />
           </mesh>
           {label && (
-            <Html position={[0, spec.radius * 1.2 + 0.28, 0]} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
+            <Tag position={[0, spec.radius * 1.2 + 0.28, 0]}>
               <span ref={tag} className={styles.tag} data-selected={selected} aria-hidden="true">
                 {spec.name}
               </span>
-            </Html>
+            </Tag>
           )}
         </group>
       </RigidBody>

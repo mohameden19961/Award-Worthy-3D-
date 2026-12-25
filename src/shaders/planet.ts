@@ -56,8 +56,20 @@ float ridged(vec3 p, int oct){
   return s;
 }
 
+#ifdef HAS_MAP
+uniform sampler2D uMap; // R land, G aridity, B ice, equirectangular
+vec3 mapAt(vec3 p, float lod){
+  vec2 uv = vec2(atan(p.x, p.z) / 6.2831853 + .5, asin(clamp(p.y, -1., 1.)) / 3.1415927 + .5);
+  return textureLod(uMap, uv, lod).rgb;
+}
+#endif
+
 float relief(vec3 p){
   vec3 q = p + uSeed;
+#ifdef HAS_MAP
+  float ground = smoothstep(.35, .65, mapAt(p, 0.).r);
+  return mix(-.3, .06 + .5 * pow(ridged(q * 3.2, OCTAVES), 2.), ground);
+#endif
 #if KIND == 0
   return fbm(q * 1.9 + .35 * fbm(q * 3.1, 3), OCTAVES) * .75 + craters(q * 3.4) * .5;
 #elif KIND == 1
@@ -99,9 +111,23 @@ void main(){
   vec3 sea = mix(uA * .35, uA, smoothstep(-.5, .03, h));
   vec3 soil = mix(uB, uC, smoothstep(.08, .5, h + .15 * snoise(p * 6.)));
   float cap = smoothstep(.8, .9, abs(p.y) + .08 * snoise(p * 5.));
+#ifdef HAS_MAP
+  // Real coastlines and rough climate zones. The hills are noise.
+  vec3 map = mapAt(p, max(0., log2(326. * length(fwidth(p)))));
+  float mottle = .5 + .5 * fbm(p * 7., 4);
+  land = smoothstep(.4, .6, map.r);
+  float north = abs(p.y);
+  vec3 green = mix(vec3(.028, .085, .022), vec3(.085, .12, .04), smoothstep(.08, .6, north) + .4 * (mottle - .5));
+  green = mix(green, vec3(.12, .115, .075), smoothstep(.84, .95, north));
+  vec3 sand = mix(vec3(.42, .27, .13), vec3(.6, .44, .25), mottle);
+  soil = mix(green, sand, smoothstep(.2, .75, map.g + .25 * (mottle - .5)));
+  float shelf = smoothstep(.0, .35, mapAt(p, 4.5).r);
+  sea = mix(vec3(.004, .018, .06), vec3(.012, .06, .12), shelf * .8 + .12 * mottle);
+  cap = smoothstep(.45, .75, map.b * mix(.62, 1., land) + .16 * (mottle - .5));
+#endif
   albedo = mix(mix(sea, soil, land), vec3(.86, .91, .97), cap);
   gloss = (1. - land) * (1. - cap);
-  slope *= .07 * land;
+  slope *= .055 * land * land;
   vec3 w = p * 2.1 + vec3(uTime * .012, 0., uTime * .008);
   cover = smoothstep(.02, .55, fbm(w + .7 * vec3(fbm(w * 1.7 + 3., 3)), OCTAVES));
 #elif KIND == 2
@@ -164,7 +190,7 @@ void main(){
   }
 
   vec3 H = normalize(L + V);
-  float spec = gloss * pow(max(dot(N, H), 0.), 70.) * 1.6 * day;
+  float spec = gloss * (pow(max(dot(N, H), 0.), 260.) * .55 + pow(max(dot(N, H), 0.), 24.) * .035) * day;
   albedo = mix(albedo, vec3(.93, .95, 1.), cover * .92);
   spec *= 1. - cover;
   vec3 color = albedo * (uSunColor * lambert + uAmbient) + uSunColor * spec + emissive;

@@ -17,7 +17,7 @@ export function fixed(value: number, digits = 1) {
 /** Seconds to a readable duration across twelve orders of magnitude. */
 export function duration(seconds: number) {
   if (seconds >= 0.1) return `${seconds.toFixed(2)} s`;
-  if (seconds >= 1e-3) return `${(seconds * 1e3).toFixed(1)} ms`;
-  if (seconds >= 1e-6) return `${(seconds * 1e6).toFixed(2)} µs`;
-  return `${(seconds * 1e9).toFixed(1)} ns`;
+  if (seconds >= 1e-3) return `${(seconds * 1e3).toPrecision(3)} ms`;
+  if (seconds >= 1e-6) return `${(seconds * 1e6).toPrecision(3)} µs`;
+  return `${(seconds * 1e9).toPrecision(3)} ns`;
 }
