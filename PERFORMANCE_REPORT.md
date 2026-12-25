@@ -64,6 +64,8 @@ Pages with text no longer wait for their 3D scene. Laboratories still do, becaus
 | All JavaScript | 4,167 KB | 1,430 KB | 2,104 KB | 638 KB |
 | All stylesheets | 79 KB | 30 KB | 76 KB | 22 KB |
 
+Vercel compresses less strongly than these figures: there the WebAssembly file travels as 562 KB. Browsers then keep it for a year.
+
 GSAP now loads with the home page or at the first page change. Three.js did not get smaller: React Three Fiber registers every class of it.
 
 ## Work per frame
@@ -153,6 +155,16 @@ LCP is when the largest text or image appears, CLS how much the layout moves.
 | About | 99 → 100 | 100 → 100 | 100 → 100 | 92 → 100 | 0.5 → 0.5 s | 0.074 → 0.028 |
 | Contact | 64 → 76 | 100 → 100 | 100 → 100 | 91 → 100 | 1.5 → 0.9 s | 0.094 → 0.033 |
 
+### The live site
+
+Desktop, https://gravity-lab-swart.vercel.app, the same browser on the same machine, one run per page.
+
+| Page | Performance | Accessibility | Best practices | SEO | LCP | CLS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Home | 65 | 100 | 100 | 100 | 0.8 s | 0.049 |
+| Experiments | 99 | 100 | 100 | 100 | 0.5 s | 0.043 |
+| About | 99 | 100 | 100 | 100 | 0.4 s | 0.033 |
+
 What holds the performance score back:
 
 - **Blocking time.** On the gravity lab it reaches 128 seconds on the simulated phone and 20 seconds on the desktop, because one software-drawn frame counts as one long task. Pages without a running scene score 94 to 100 on the same machine. Taking the 3D away would raise the score, and would remove the point of the site.
@@ -177,6 +189,6 @@ Most of the gain comes from reading velocity at the right moment, half a step ap
 - **No physical device and no graphics chip.** Frame rate, heat, battery and memory on real phones and computers are unknown.
 - **One browser** for all timing. Firefox and WebKit were tested for function only, see [BROWSER_COMPATIBILITY.md](BROWSER_COMPATIBILITY.md).
 - **One Lighthouse run per page.** Scores move by a few points between runs.
-- **A local server.** Real distance to Vercel's servers adds delay that this test does not contain.
+- **A local server,** except in [The live site](#the-live-site). The distance to Vercel's servers adds delay.
 
 What to measure first, on a computer and a phone with a real graphics chip: the frame rate in Settings on the home page, the gravity lab with 28 spheres, the collision lab right after a launch, and the black hole.

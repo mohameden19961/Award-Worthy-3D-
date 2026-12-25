@@ -115,3 +115,4 @@ These headers protect visitors in their browsers. There is no server code, so th
 
 - **Two builds are checked:** the normal one, and one for static hosts without rewrites (`VITE_ROUTER=hash VITE_BASE=./`).
 - **Before `main` moved,** the same commit passed types, lint, unit tests, build and browser tests on GitHub, and Vercel built its preview.
+- **The live site was then checked:** all 8 pages answer 200 with their own title and canonical address, an unknown address answers 404, and `robots.txt`, `sitemap.xml`, the security headers and the `.wasm` type are right. In Chromium, every 3D scene appeared, a sphere could be added, navigation and the back button worked, and the console stayed free of errors.
