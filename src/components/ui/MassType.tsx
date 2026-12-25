@@ -114,6 +114,8 @@ export function MassType({
     /** Pixels of line width gained per unit of the width axis. */
     const slopes = lineEls.map(() => 1);
     let available = 0;
+    /** Time as the profile sees it. It waits until the line has finished growing, so growth ends at the measured shape. */
+    let clock = 0;
     let fontSize = 16;
     let growth = accrete && !reduced ? 0 : 1;
     let started = 0;
@@ -171,7 +173,7 @@ export function MassType({
       const savedGrowth = growth;
       growth = 1;
       glyphs.forEach((g) => (g.mass = 0));
-      const at = live && !reduced ? performance.now() / 1000 : 0;
+      const at = clock;
       if (fit) {
         lineEls.forEach((lineEl, l) => {
           let low = 50;
@@ -242,7 +244,8 @@ export function MassType({
           else g.mass = target;
         });
       }
-      paint(now / 1000);
+      if (growth === 1) clock += dt;
+      paint(clock);
       // Glyphs that reach the end of an axis stop trading width, so a moving line drifts off its
       // measure. Read it back and correct. Layout is due this frame anyway, so the read costs little.
       if (fit && live && !reduced && growth === 1) {

@@ -12,6 +12,7 @@ import { duration } from '@/lib/format';
 import { clamp } from '@/lib/math';
 import { UniverseScene, type UniverseHandle } from '@/scenes/UniverseScene';
 import { asset } from '@/lib/asset';
+import { useApp } from '@/store/app';
 import styles from './Universe.module.css';
 
 const isObject = (v: string | null): v is ObjectId => UNIVERSE.some((o) => o.id === v);
@@ -97,6 +98,7 @@ function ObjectPanel({ object }: { object: CelestialObject }) {
 export default function Universe() {
   const [params] = useSearchParams();
   const compact = useIsCompact();
+  const webgl = useApp((s) => s.webgl);
   const scene = useRef<UniverseHandle>(null);
   const [selected, setSelected] = useState<ObjectId | null>(() => {
     const v = params.get('object');
@@ -178,6 +180,7 @@ export default function Universe() {
           </button>
         </nav>
 
+        {webgl && (
         <div className={styles.tools}>
           <button type="button" onClick={() => setSelected(null)} disabled={!object} aria-label="See all nine objects" title="See all nine">
             <Orbit size={18} />
@@ -189,6 +192,7 @@ export default function Universe() {
             <Minus size={18} />
           </button>
         </div>
+        )}
 
         <a className={styles.compare} href="#compare">
           Compare all nine <ArrowDown size={16} aria-hidden="true" />

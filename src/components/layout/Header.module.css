@@ -37,6 +37,7 @@
 }
 
 .brand {
+  padding-block: 8px;
   justify-self: start;
   display: inline-flex;
   align-items: center;

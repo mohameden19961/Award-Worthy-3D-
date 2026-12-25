@@ -21,6 +21,7 @@
 .introCopy a {
   grid-column: 9 / -1;
   justify-self: end;
+  padding-block: 10px;
 }
 
 /* Gravity: the field runs edge to edge and the words sit in it. */

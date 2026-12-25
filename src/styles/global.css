@@ -143,7 +143,7 @@ h1:focus {
 
 .wrap {
   width: 100%;
-  max-width: 1720px;
+  max-width: 2200px;
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
@@ -197,7 +197,8 @@ h1:focus {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important; /* Even a tiny duration would make text measure mid-change. */
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }

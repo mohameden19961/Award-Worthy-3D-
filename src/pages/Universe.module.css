@@ -368,6 +368,9 @@
   }
 }
 @media (max-width: 1023px) {
+  .intro p {
+    max-width: calc(100vw - var(--gutter) * 2 - 60px);
+  }
   .panel[data-open='false'] .title {
     width: calc(100vw - var(--gutter) * 2 - 60px);
     font-size: clamp(2.75rem, 14vw, 6rem);

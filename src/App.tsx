@@ -5,6 +5,7 @@ import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
 import { TransitionProvider } from '@/components/layout/PageTransition';
 import { PageErrorBoundary } from '@/components/ui/ErrorBoundary';
+import { GraphicsNotice } from '@/components/ui/GraphicsNotice';
 import { LoadingScreen } from '@/components/ui/LoadingScreen';
 import { preloadRapier } from '@/physics/rapier';
 import { matchRoute, NOT_FOUND, ROUTES } from '@/routes';
@@ -65,6 +66,7 @@ function Shell() {
       <Header />
       <Pages />
       <Footer />
+      <GraphicsNotice />
     </TransitionProvider>
   );
 }

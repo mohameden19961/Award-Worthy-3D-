@@ -26,7 +26,7 @@
   padding-top: calc(var(--header-h) + clamp(12px, 4vh, 48px));
 }
 .heroCopy h1 {
-  font-size: min(9.4vw, 17vh, 10.5rem);
+  font-size: min(9.2vw, 15vh, 12rem);
   line-height: 0.88;
 }
 
@@ -78,9 +78,6 @@
 .methodNote {
   margin-top: 20px;
   color: var(--muted);
-}
-.methodNote:global(.wrap) {
-  max-width: 1720px;
 }
 
 /* Mission and vision share a seam: each picture runs off its own edge of the page. */
@@ -195,6 +192,10 @@
   align-items: center;
   gap: 16px 32px;
   margin-top: clamp(40px, 6vw, 88px);
+}
+
+.end > a:last-child {
+  padding-block: 10px;
 }
 .end p {
   flex: 1 1 340px;

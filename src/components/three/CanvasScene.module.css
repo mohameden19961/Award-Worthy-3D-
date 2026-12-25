@@ -40,6 +40,13 @@
   }
 }
 
+/* Dimmed, because on most pages text is set over the live scene's quiet side. */
+.still {
+  position: absolute;
+  inset: 0;
+  background: var(--bg) center / cover;
+  opacity: 0.7;
+}
 .notice {
   position: absolute;
   inset: 0;

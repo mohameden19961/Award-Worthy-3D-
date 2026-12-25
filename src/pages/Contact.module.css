@@ -8,6 +8,7 @@
   inset: 0 0 auto auto;
   width: 46%;
   height: max(100svh, 700px);
+  overflow: clip;
 }
 .canvas {
   height: 100%;

@@ -48,6 +48,22 @@
   color: var(--text-soft);
 }
 
+.offline {
+  position: absolute;
+  top: calc(var(--header-h) + 16px);
+  right: var(--gutter);
+  width: min(400px, calc(100% - var(--gutter) * 2));
+  padding: 28px;
+  background: var(--panel-bg);
+  color: var(--text-soft);
+}
+.offline h2 {
+  font-size: 1.375rem;
+  color: var(--text);
+}
+.offline p {
+  margin: 12px 0 16px;
+}
 .panel {
   position: absolute;
   top: calc(var(--header-h) + 16px);
@@ -337,5 +353,12 @@
   }
   .keys {
     display: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .offline {
+    top: auto;
+    bottom: 96px;
   }
 }

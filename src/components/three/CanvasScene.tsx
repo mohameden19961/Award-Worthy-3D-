@@ -123,14 +123,11 @@ export function CanvasScene({
     }
   }, [near, far, keepAlive]);
 
+  // GraphicsNotice explains once for the whole site; each scene just shows its picture.
   if (!webgl) {
     return (
-      <div ref={host} className={`${styles.host} ${className}`} role="img" aria-label={label}>
-        <Notice
-          poster={poster}
-          title="This scene needs WebGL 2"
-          body="Your browser or graphics driver has it switched off. You are looking at a still frame. Turning on hardware acceleration, or opening the site in a current browser, brings the simulation to life."
-        />
+      <div ref={host} className={`${styles.host} ${className}`} role="img" aria-label={`Still picture. ${label}`}>
+        <div className={styles.still} style={poster ? { backgroundImage: `url(${poster})` } : undefined} />
       </div>
     );
   }

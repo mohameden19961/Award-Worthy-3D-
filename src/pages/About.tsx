@@ -24,7 +24,7 @@ export default function About() {
   return (
     <>
       <header className={styles.hero}>
-        <Still src="break.webp" alt="A strobe photograph from the collision lab. A copper sphere has just scattered a group of steel ones, and each leaves a trail of exposures." width={1920} height={1200} className={styles.heroStill} position="60% 100%" eager />
+        <Still src="break.webp" alt="A strobe photograph from the collision lab. A copper sphere has just scattered a group of steel ones, and each leaves a trail of exposures." width={1920} height={1200} className={styles.heroStill} position="60% 55%" eager />
         <div className={`wrap ${styles.heroCopy}`}>
           <MassType as="h1" lines={['A GOOD PLACE', 'TO BE WRONG', 'ABOUT PHYSICS']} label="A good place to be wrong about physics" profile={profile} width={92} accrete />
         </div>
