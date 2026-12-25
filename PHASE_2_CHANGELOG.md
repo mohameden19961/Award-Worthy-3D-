@@ -108,4 +108,10 @@ These headers protect visitors in their browsers. There is no server code, so th
 - **The loading screen counts the time already waited.** On a slow line it stayed a full second after everything had arrived.
 - **Headlines form in place (`R10`).** Letters still gain mass, but each stands in its final position from the start instead of pushing the line along. On a desktop, layout shift fell from between 0.08 and 0.11 to 0.03 on every page.
 - **Tried and dropped:** holding the 3D code back until the text had arrived. It changed neither the time to read the page nor the time to the scene, because the text no longer waits for anything.
+- **[PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md)** compares both versions: loading, bundle, work per frame, memory, Lighthouse and physics.
 - **README** with installation, development, production build, architecture, tests, quality settings and limits.
+
+## Stage 9. Production
+
+- **Two builds are checked:** the normal one, and one for static hosts without rewrites (`VITE_ROUTER=hash VITE_BASE=./`).
+- **Before `main` moved,** the same commit passed types, lint, unit tests, build and browser tests on GitHub, and Vercel built its preview.
