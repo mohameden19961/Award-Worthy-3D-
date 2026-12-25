@@ -4,7 +4,11 @@
 
 [Open the live site](https://gravity-lab-swart.vercel.app) · A project by [mohameden19961](https://github.com/mohameden19961)
 
-![The Gravity Lab homepage](public/og.jpg)
+<p align="center">
+  <a href="https://gravity-lab-swart.vercel.app">
+    <img src="docs/poster.jpg" width="480" alt="Gravity Lab poster: a black hole bends the letters of the name around it. The universe is your playground. Bend gravity, smash spheres, launch probes, in your browser.">
+  </a>
+</p>
 
 ## Contents
 
@@ -23,6 +27,8 @@
 - [Credits](#credits)
 
 ## Overview
+
+![The Gravity Lab homepage](public/og.jpg)
 
 Gravity Lab lets you learn mechanics by experiment. Each laboratory is a live simulation: you change a mass, a speed or a law, and the outcome is computed on the spot by a rigid-body engine. Nothing is a recorded animation.
 
