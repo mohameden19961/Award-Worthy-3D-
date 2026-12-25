@@ -9,6 +9,7 @@
     ],
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
     "types": [
       "node",
       "vite/client"
@@ -26,6 +27,8 @@
   "include": [
     "vite.config.ts",
     "tests",
-    "scripts"
+    "scripts",
+    "e2e",
+    "playwright.config.ts"
   ]
 }

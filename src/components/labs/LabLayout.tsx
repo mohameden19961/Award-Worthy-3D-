@@ -92,8 +92,9 @@ export function LabLayout({ id, profile, scene, controls, readouts, status, noti
               <button type="button" className={styles.round} onClick={onReset} aria-label="Reset simulation" title="Reset">
                 <RotateCcw size={18} />
               </button>
-              {actions.map(({ label, icon: Icon, onClick, disabled, pressed }) => (
-                <button key={label} type="button" className={styles.round} onClick={disabled ? undefined : onClick} aria-disabled={disabled || undefined} aria-label={label} title={label} aria-pressed={pressed}>
+              {actions.map(({ label, icon: Icon, onClick, disabled, pressed }, i) => (
+                // Keyed by place: a button that changes its name must not be rebuilt, or it loses the focus.
+                <button key={i} type="button" className={styles.round} onClick={disabled ? undefined : onClick} aria-disabled={disabled || undefined} aria-label={label} title={label} aria-pressed={pressed}>
                   <Icon size={18} />
                 </button>
               ))}

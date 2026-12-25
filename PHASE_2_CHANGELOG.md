@@ -69,3 +69,31 @@ Automated tools had found one rule to fix. Checking by hand and by measurement f
 - **Phones held sideways.** The labs and the universe were taller than the screen while the canvas took every swipe, so their controls could not be reached. The layout now fits.
 - **The scene no longer turns black behind the open panel on phones.** Chromium stopped showing the canvas once an opaque panel covered most of it. This was already so in Phase 1.
 - **Buttons in the instrument panel keep their height** instead of being squeezed when the panel is full.
+
+## Stage 6. Browser and device compatibility
+
+- **Firefox 162 and WebKitGTK 2.52.6** ran every route and fourteen interaction checks. Six emulated phones and tablets ran five pages each, by touch. What was and was not tested is in [BROWSER_COMPATIBILITY.md](BROWSER_COMPATIBILITY.md).
+
+## Stage 7. Testing and security
+
+**Tests (`T1`, `T2`).** From 44 to 183 unit, component and lab tests, plus 48 browser tests on the production build. A workflow runs all of them on every push.
+
+The new tests found defects that reading had not:
+
+- **A failed engine download was repeated without end.** With the physics file unreachable, a lab asked for it thousands of times in twelve seconds and never showed an error. A failure is now remembered: one request, a message, and a button to try again.
+- **An address could crash a lab.** `?world=__proto__` passed the check for known worlds.
+- **Buttons that change their name lost the keyboard focus**, because React rebuilt them. "Launch a probe" and "Cancel launch" are now one button.
+- **The falling curtain swallowed clicks** on links it had not reached yet, so part of `A1` was still open for people using a mouse.
+- **The universe page had no title in its outline** while an object was open.
+
+**Security (`S1`, `S2`).**
+
+- A Content Security Policy that allows nothing except this site's own files, WebAssembly, and embedded images. No other site may frame the pages, and no form may be sent anywhere. Chromium, Firefox and WebKitGTK report no violation on any page.
+- `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and `Cross-Origin-Opener-Policy`.
+- `npm run preview` sends the same headers, so every browser test runs under them.
+- `npm audit`: no known vulnerability, in production or development packages.
+- The footer's GitHub link opens this repository. The other three networks still open their front pages: only the owner can provide real addresses.
+
+These headers protect visitors in their browsers. There is no server code, so there is no server-side security to claim.
+
+**First download, 27 kB lighter.** GSAP loads with the first page change instead of with every page. Fonts are no longer embedded in the stylesheet, which went from 14.4 to 5.6 kB.

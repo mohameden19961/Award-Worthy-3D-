@@ -94,3 +94,6 @@
   color: var(--bg);
   font-weight: 600;
 }
+.notice ~ .loading {
+  display: none; /* Something failed, so nothing is on its way. */
+}

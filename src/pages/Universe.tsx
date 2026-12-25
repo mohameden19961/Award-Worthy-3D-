@@ -150,6 +150,8 @@ export default function Universe() {
           </CanvasScene>
         </div>
 
+        {/* The object's name takes the title's place on screen, not in the outline of the page. */}
+        {object && <h1 className="sr-only">Universe</h1>}
         {/* On small screens the panel scrolls, so the keyboard has to be able to reach it. */}
         <div className={styles.panel} data-open={Boolean(object)} {...(compact && object && { tabIndex: 0, role: 'region', 'aria-label': `About ${object.name}` })}>
           <AnimatePresence mode="wait" initial={false}>

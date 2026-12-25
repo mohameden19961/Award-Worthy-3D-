@@ -3,6 +3,7 @@ import { SceneCursor } from '@/components/ui/Cursor';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { useInView } from '@/hooks/useInView';
 import { usePageVisible } from '@/hooks/usePageVisible';
+import { retryRapier } from '@/physics/rapier';
 import { useApp } from '@/store/app';
 import styles from './CanvasScene.module.css';
 import type { SceneCamera } from './SceneCanvas';
@@ -94,7 +95,14 @@ export function CanvasScene({
             title="The simulation stopped"
             body="Something in the 3D scene failed. The rest of the page still works."
             action={
-              <button type="button" onClick={retry}>
+              <button
+                type="button"
+                onClick={() => {
+                  // Most scenes need the engine, so give it another chance too.
+                  retryRapier().catch(() => undefined);
+                  retry();
+                }}
+              >
                 Try again
               </button>
             }

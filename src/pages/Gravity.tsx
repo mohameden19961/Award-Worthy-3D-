@@ -31,7 +31,7 @@ const STUDIES: ReadonlyArray<{ value: StudyId; label: string }> = [
 ];
 
 const WORLDS = ENVIRONMENT_LIST.map((e) => ({ value: e.id, label: e.name }));
-const isWorld = (v: string | null): v is EnvironmentId => v !== null && v in ENVIRONMENTS;
+const isWorld = (v: string | null): v is EnvironmentId => v !== null && Object.hasOwn(ENVIRONMENTS, v);
 const isStudy = (v: string | null): v is StudyId => STUDIES.some((s) => s.value === v);
 
 function LiveReadouts({ isVoid }: { isVoid: boolean }) {

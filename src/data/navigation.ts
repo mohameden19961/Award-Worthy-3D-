@@ -17,12 +17,12 @@ export const LAB_NAV = [
 ] as const;
 
 /**
- * GRAVITY LAB is a concept brand with no accounts of its own, so these open each
- * network's front page. Swap in real profile URLs here when they exist.
+ * GitHub opens this project's source. GRAVITY LAB is a concept brand without other accounts, so
+ * the rest open each network's front page. Swap in real profile URLs here when they exist.
  */
 export const SOCIAL_LINKS = [
   { href: 'https://www.instagram.com/', label: 'Instagram' },
   { href: 'https://www.youtube.com/', label: 'YouTube' },
   { href: 'https://www.linkedin.com/', label: 'LinkedIn' },
-  { href: 'https://github.com/', label: 'GitHub' },
+  { href: 'https://github.com/mohameden19961/Award-Worthy-3D-', label: 'GitHub' },
 ] as const;
