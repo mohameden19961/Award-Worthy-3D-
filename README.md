@@ -2,6 +2,10 @@
 
 **Explore the laws of another dimension.** An interactive physics laboratory that runs entirely in the browser: throw spheres on five worlds, break a rack of steel balls, launch planets, and visit nine objects in order of their gravity.
 
+**Live site:** https://gravity-lab-swart.vercel.app
+
+A project by [mohameden19961](https://github.com/mohameden19961).
+
 Everything you see move is computed live. There are no videos, no backend and no tracking.
 
 ![The homepage](public/og.jpg)

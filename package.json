@@ -3,6 +3,8 @@
   "private": true,
   "version": "1.0.0",
   "description": "GRAVITY LAB. An interactive 3D physics laboratory in the browser.",
+  "author": "mohameden19961 (https://github.com/mohameden19961)",
+  "homepage": "https://gravity-lab-swart.vercel.app",
   "type": "module",
   "engines": {
     "node": ">=22.22.0"
