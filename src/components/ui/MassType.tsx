@@ -111,6 +111,9 @@ export function MassType({
       );
     });
     const bases = lineEls.map(() => width);
+    /** Pixels of line width gained per unit of the width axis. */
+    const slopes = lineEls.map(() => 1);
+    let available = 0;
     let fontSize = 16;
     let growth = accrete && !reduced ? 0 : 1;
     let started = 0;
@@ -162,26 +165,32 @@ export function MassType({
 
     const measure = () => {
       if (disposed) return;
-      const available = container.clientWidth;
+      available = container.clientWidth;
       if (!available) return;
       fontSize = parseFloat(getComputedStyle(container).fontSize);
       const savedGrowth = growth;
       growth = 1;
       glyphs.forEach((g) => (g.mass = 0));
+      const at = live && !reduced ? performance.now() / 1000 : 0;
       if (fit) {
         lineEls.forEach((lineEl, l) => {
           let low = 50;
           let high = 150;
           for (let i = 0; i < 8; i++) {
             bases[l] = (low + high) / 2;
-            paint(0);
+            paint(at);
             if (lineEl.getBoundingClientRect().width > available) high = bases[l];
             else low = bases[l];
           }
+          bases[l] = low - 4;
+          paint(at);
+          const narrow = lineEl.getBoundingClientRect().width;
           bases[l] = low;
+          paint(at);
+          slopes[l] = Math.max(1, (lineEl.getBoundingClientRect().width - narrow) / 4);
         });
       }
-      paint(0);
+      paint(at);
       const box = container.getBoundingClientRect();
       glyphs.forEach((g) => {
         const r = g.el.getBoundingClientRect();
@@ -190,7 +199,7 @@ export function MassType({
         g.y = r.top + r.height / 2 - box.top;
       });
       growth = savedGrowth;
-      paint(0);
+      paint(at);
       container.dataset.measured = 'true';
       wake();
     };
@@ -234,6 +243,13 @@ export function MassType({
         });
       }
       paint(now / 1000);
+      // Glyphs that reach the end of an axis stop trading width, so a moving line drifts off its
+      // measure. Read it back and correct. Layout is due this frame anyway, so the read costs little.
+      if (fit && live && !reduced && growth === 1) {
+        lineEls.forEach((lineEl, l) => {
+          bases[l] = clamp(bases[l] + (0.35 * (available - lineEl.offsetWidth)) / slopes[l], 50, 150);
+        });
+      }
       if (busy && visible) frame = requestAnimationFrame(tick);
       else last = 0;
     };

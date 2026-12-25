@@ -1,0 +1,27 @@
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+.withReading {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.reading {
+  position: absolute;
+  right: 0;
+  top: 0;
+  font-size: var(--t-small);
+  color: var(--text-soft);
+  pointer-events: none;
+}
+.reading output {
+  display: inline-block;
+  min-width: 2.4em;
+  font-weight: 600;
+  text-align: right;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}

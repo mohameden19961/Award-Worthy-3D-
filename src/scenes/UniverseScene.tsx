@@ -124,8 +124,8 @@ export function UniverseScene({ selected, panel, onSelect, ref }: Props) {
     if (!object) {
       if (aspect > 1.2) void c.setLookAt(-6, 9, 62, 0.5, 0, -5, smooth);
       // A tall screen looks along the path instead of across it, so all nine still fit.
-      else void c.setLookAt(-74, 40, 26, -1, -3, -6, smooth);
-      void c.setFocalOffset(aspect > 1.2 ? 0 : -1.5, aspect > 1.2 ? 1.5 : -7, 0, smooth);
+      else void c.setLookAt(88, 52, 26, 4, -1, -6, smooth);
+      void c.setFocalOffset(aspect > 1.2 ? 0 : 4, aspect > 1.2 ? 1.5 : -7, 0, smooth);
       return () => clearTimeout(settle);
     }
     const target = at[object.id];
