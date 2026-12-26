@@ -1,7 +1,7 @@
 import { ArrowUp, ArrowUpRight } from 'lucide-react';
 import { useRef } from 'react';
 import { MassType, ramp } from '@/components/ui/MassType';
-import { EXPERIMENT_NAV, LAB_NAV, PRIMARY_NAV, SOCIAL_LINKS } from '@/data/navigation';
+import { AUTHOR, EXPERIMENT_NAV, LAB_NAV, PRIMARY_NAV, SOCIAL_LINKS } from '@/data/navigation';
 import { useApp } from '@/store/app';
 import styles from './Footer.module.css';
 import { TransitionLink } from './PageTransition';
@@ -74,7 +74,14 @@ export function Footer() {
         </div>
         <MassType as="div" lines={['GRAVITY LAB']} fit profile={profile} className={styles.wordmark} />
         <div className={styles.base}>
-          <p>© {new Date().getFullYear()} GRAVITY LAB. A concept project. All forces simulated.</p>
+          <p>
+            © {new Date().getFullYear()} GRAVITY LAB. A concept project by{' '}
+            <a href={AUTHOR.href} target="_blank" rel="noreferrer" className={styles.author}>
+              {AUTHOR.name}
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+            . All forces simulated.
+          </p>
           <button type="button" className={styles.toTop} onClick={toTop}>
             Back to top
             <span className={styles.ball} ref={launch} aria-hidden="true">

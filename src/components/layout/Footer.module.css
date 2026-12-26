@@ -56,6 +56,17 @@
   font-size: var(--t-small);
   color: var(--muted);
 }
+.author {
+  padding: 5px 0;
+  font-weight: 500;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color var(--quick);
+}
+.author:hover {
+  color: var(--primary);
+}
 .toTop {
   display: inline-flex;
   align-items: center;

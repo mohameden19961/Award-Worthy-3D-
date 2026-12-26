@@ -16,6 +16,9 @@ export const LAB_NAV = [
   { to: '/contact', label: 'Contact' },
 ] as const;
 
+/** The person behind the project, credited at the bottom of every page. */
+export const AUTHOR = { name: 'Abdy Mohameden', href: 'https://abdy-mohameden.vercel.app/' } as const;
+
 /**
  * GitHub opens this project's source. GRAVITY LAB is a concept brand without other accounts, so
  * the rest open each network's front page. Swap in real profile URLs here when they exist.
